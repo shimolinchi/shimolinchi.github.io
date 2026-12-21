@@ -1,12 +1,12 @@
 import { OrbitControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
-import { SHOTS } from "./content";
+import { SHOTS } from "./shots";
 import { GUIDED_FOCUSES, useStore } from "./store";
 
-const CAMERA_EASING = 4.2;
+const CAMERA_EASING = 7;
 const PERSON_COMPUTER_DURATION = 1.55;
 const MODEL_SWAP_PROGRESS = 0.48;
 const WHEEL_COOLDOWN = 650;
@@ -41,119 +41,109 @@ const TARGET_PATH = new THREE.CatmullRomCurve3(
 
 export default function CameraRig() {
   const controls = useRef<OrbitControlsImpl>(null);
-  const { camera } = useThree();
+  const { camera, gl, invalidate } = useThree();
   const viewMode = useStore((state) => state.viewMode);
-  const guidedIndex = useStore((state) => state.guidedIndex);
-  const setGuidedIndex = useStore((state) => state.setGuidedIndex);
+  const focus = useStore((state) => state.focus);
   const setTransitionStage = useStore((state) => state.setGuidedTransitionStage);
+  const currentLookAt = useRef(SHOTS.overview.target.clone());
+  const path = useRef({ direction: 0, elapsed: 0, swapped: false });
+  const reduceMotion = useRef(window.matchMedia("(prefers-reduced-motion: reduce)"));
 
-  const targetPosition = useRef(SHOTS.person.pos.clone());
-  const targetLookAt = useRef(SHOTS.person.target.clone());
-  const currentLookAt = useRef(SHOTS.person.target.clone());
-  const previousGuidedIndex = useRef(1);
-  const transitionElapsed = useRef(0);
-  const pathDirection = useRef<1 | -1 | 0>(0);
-  const modelsSwapped = useRef(false);
-  const lastWheelAt = useRef(0);
-  const currentFilmOffset = useRef(0);
-
-  useEffect(() => {
-    if (viewMode !== "guided") return;
-
-    const shot = SHOTS[GUIDED_FOCUSES[guidedIndex]];
-    targetPosition.current.copy(shot.pos);
-    targetLookAt.current.copy(shot.target);
-
-    const from = previousGuidedIndex.current;
-    previousGuidedIndex.current = guidedIndex;
-    pathDirection.current = from === 1 && guidedIndex === 2 ? 1 : from === 2 && guidedIndex === 1 ? -1 : 0;
-
-    if (pathDirection.current !== 0) {
-      transitionElapsed.current = 0;
-      modelsSwapped.current = false;
-      setTransitionStage(
-        pathDirection.current === 1
-          ? "person-to-computer-before"
-          : "computer-to-person-before",
-      );
-    } else {
-      setTransitionStage("idle");
-    }
-  }, [guidedIndex, setTransitionStage, viewMode]);
-
-  useEffect(() => {
-    if (viewMode === "free" && controls.current) {
-      pathDirection.current = 0;
-      setTransitionStage("idle");
-      controls.current.target.copy(currentLookAt.current);
-      controls.current.update();
-    }
-  }, [setTransitionStage, viewMode]);
-
-  useEffect(() => {
-    const onWheel = (event: WheelEvent) => {
-      if (useStore.getState().viewMode !== "guided") return;
-      if (event.target instanceof Element && event.target.closest(".info-panel")) return;
-      event.preventDefault();
-      if (Math.abs(event.deltaY) < 8 || pathDirection.current !== 0) return;
-
-      const now = performance.now();
-      if (now - lastWheelAt.current < WHEEL_COOLDOWN) return;
-      lastWheelAt.current = now;
-
-      const current = useStore.getState().guidedIndex;
-      setGuidedIndex(current + (event.deltaY > 0 ? 1 : -1));
-    };
-
-    window.addEventListener("wheel", onWheel, { passive: false });
-    return () => window.removeEventListener("wheel", onWheel);
-  }, [setGuidedIndex]);
-
-  useFrame((_, delta) => {
+  useLayoutEffect(() => {
     const orbit = controls.current;
-    const perspectiveCamera = camera as THREE.PerspectiveCamera;
-    const desiredFilmOffset = viewMode === "guided" && guidedIndex > 0 ? 7.2 : 0;
-    const framingAlpha = 1 - Math.exp(-5 * delta);
-    currentFilmOffset.current = THREE.MathUtils.lerp(
-      currentFilmOffset.current,
-      desiredFilmOffset,
-      framingAlpha,
-    );
-    perspectiveCamera.filmOffset = currentFilmOffset.current;
-    perspectiveCamera.updateProjectionMatrix();
+    if (viewMode === "free" && orbit) {
+      orbit.target.copy(currentLookAt.current);
+      orbit.update();
+    }
+
+    // Only start the fixed arc at its endpoints. Interrupted shots ease from
+    // the actual camera position, even when navigating in rapid succession.
+    let direction = 0;
+    if (viewMode === "guided" && !reduceMotion.current.matches) {
+      if (focus === "computer" && camera.position.distanceTo(PERSON_POSITION) < 0.01) direction = 1;
+      if (focus === "person" && camera.position.distanceTo(COMPUTER_POSITION) < 0.01) direction = -1;
+    }
+    path.current = { direction, elapsed: 0, swapped: false };
+    setTransitionStage(direction === 1 ? "person-to-computer-before"
+      : direction === -1 ? "computer-to-person-before" : "idle");
+    invalidate();
+  }, [camera, focus, invalidate, setTransitionStage, viewMode]);
+
+  useEffect(() => {
+    const canvas = gl.domElement.closest<HTMLElement>(".stage") ?? gl.domElement;
+    let lastWheel = -Infinity;
+    const onWheel = (event: WheelEvent) => {
+      const state = useStore.getState();
+      if (state.viewMode !== "guided" || state.panelMode === "fullscreen" || event.ctrlKey) return;
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      event.preventDefault();
+      const now = performance.now();
+      if ((!event.deltaMode && Math.abs(event.deltaY) < 8) || now - lastWheel < WHEEL_COOLDOWN) return;
+      const next = GUIDED_FOCUSES[GUIDED_FOCUSES.indexOf(state.focus) + Math.sign(event.deltaY)];
+      if (next) {
+        lastWheel = now;
+        state.select(next);
+      }
+    };
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    return () => canvas.removeEventListener("wheel", onWheel);
+  }, [gl]);
+
+  useFrame(({ size }, delta) => {
+    const orbit = controls.current;
+    const perspective = camera as THREE.PerspectiveCamera;
+    // Fit the desk to the available canvas, including portrait and split views.
+    const aspect = size.width / size.height;
+    const wide = focus === "overview";
+    const fov = wide ? 2 * THREE.MathUtils.radToDeg(Math.atan(0.385 / Math.min(aspect, 1.36)))
+      : Math.max(45, 2 * THREE.MathUtils.radToDeg(Math.atan(0.345 / aspect)));
+    const dt = Math.min(delta, 0.08);
+    const alpha = reduceMotion.current.matches ? 1 : 1 - Math.exp(-CAMERA_EASING * dt);
 
     if (viewMode === "guided") {
-      if (pathDirection.current !== 0) {
-        transitionElapsed.current += delta;
-        const progress = Math.min(transitionElapsed.current / PERSON_COMPUTER_DURATION, 1);
-        const pathProgress = pathDirection.current === 1 ? progress : 1 - progress;
-
-        POSITION_PATH.getPointAt(pathProgress, camera.position);
-        TARGET_PATH.getPointAt(pathProgress, currentLookAt.current);
-
-        if (progress >= MODEL_SWAP_PROGRESS && !modelsSwapped.current) {
-          modelsSwapped.current = true;
-          setTransitionStage(
-            pathDirection.current === 1
-              ? "person-to-computer-after"
-              : "computer-to-person-after",
-          );
+      const shot = SHOTS[focus];
+      const arc = path.current;
+      if (arc.direction && !reduceMotion.current.matches) {
+        arc.elapsed += dt;
+        const progress = Math.min(arc.elapsed / PERSON_COMPUTER_DURATION, 1);
+        const t = arc.direction === 1 ? progress : 1 - progress;
+        POSITION_PATH.getPointAt(t, camera.position);
+        TARGET_PATH.getPointAt(t, currentLookAt.current);
+        if (progress >= MODEL_SWAP_PROGRESS && !arc.swapped) {
+          arc.swapped = true;
+          setTransitionStage(arc.direction === 1 ? "person-to-computer-after" : "computer-to-person-after");
         }
-
         if (progress >= 1) {
-          pathDirection.current = 0;
+          arc.direction = 0;
           setTransitionStage("idle");
         }
       } else {
-        const alpha = 1 - Math.exp(-CAMERA_EASING * delta);
-        camera.position.lerp(targetPosition.current, alpha);
-        currentLookAt.current.lerp(targetLookAt.current, alpha);
+        if (arc.direction) {
+          arc.direction = 0;
+          setTransitionStage("idle");
+        }
+        camera.position.lerp(shot.pos, alpha);
+        currentLookAt.current.lerp(shot.target, alpha);
       }
 
+      // Keep the overview aligned with its HTML markers during sidebar resizing.
+      const atOverview = wide && camera.position.distanceTo(shot.pos) < 0.01;
+      perspective.fov = atOverview ? fov : THREE.MathUtils.lerp(perspective.fov, fov, alpha);
+      gl.domElement.toggleAttribute("data-returning", wide && !atOverview);
+      if (camera.position.distanceTo(shot.pos) > 0.001 || currentLookAt.current.distanceTo(shot.target) > 0.001
+          || Math.abs(perspective.fov - fov) > 0.01) {
+        invalidate();
+      } else {
+        camera.position.copy(shot.pos);
+        currentLookAt.current.copy(shot.target);
+        perspective.fov = fov;
+      }
+      perspective.updateProjectionMatrix();
       camera.lookAt(currentLookAt.current);
       return;
     }
 
+    gl.domElement.removeAttribute("data-returning");
     if (!orbit) return;
 
     const previousTarget = orbit.target.clone();

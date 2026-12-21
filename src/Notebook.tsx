@@ -2,7 +2,7 @@ import { useGLTF } from "@react-three/drei";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 
-const MODEL_URL = "/models/notebook.glb";
+const MODEL_URL = "/models/compact/notebook.glb";
 
 export default function Notebook() {
   const { scene } = useGLTF(MODEL_URL);

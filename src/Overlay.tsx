@@ -1,105 +1,175 @@
-import { PANELS } from "./content";
-import { useStore, type Focus } from "./store";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import {
+  ArrowUpRight, BookOpen, Box, BriefcaseBusiness, CodeXml, Cpu,
+  FileText, Github, GraduationCap, Maximize2, Minimize2, Monitor, Mouse,
+  PanelRightClose, PanelRightOpen, Shapes, Trophy, UserRound, Wrench,
+} from "lucide-react";
+import { LABELS, PANELS, PROFILE } from "./content";
+import { GUIDED_FOCUSES, useStore, type Section } from "./store";
 import ViewModeControls from "./ViewModeControls";
-import { useEffect, useState } from "react";
 
-export default function Overlay() {
-  const [panelMode, setPanelMode] = useState<"rail" | "fullscreen" | "collapsed">("rail");
-  const focus = useStore((state) => state.focus);
-  const hovered = useStore((state) => state.hovered);
-  const viewMode = useStore((state) => state.viewMode);
-  const panelRequestId = useStore((state) => state.panelRequestId);
-  const setFocus = useStore((state) => state.setFocus);
-  const panel = PANELS[focus];
+const icons = {
+  overview: Box, person: UserRound, computer: Monitor, notebook: BookOpen, trophy: Trophy, toolrack: Wrench,
+};
+const personalIcons = [GraduationCap, Shapes, BookOpen, CodeXml, BriefcaseBusiness];
+const mobileLabels = ["全景", "简介", "算法", "论文", "获奖", "结构"];
 
-  useEffect(() => {
-    if (focus !== "overview") setPanelMode("rail");
-  }, [focus, panelRequestId]);
-
+function Navigation() {
+  const focus = useStore((s) => s.focus);
+  const select = useStore((s) => s.select);
+  const hovered = useStore((s) => s.hovered);
   return (
-    <div className="overlay-root">
-      <div className="brand-block">
-        王锐 · shimolinchi
-        <span>探索我的机器人工作空间</span>
-      </div>
-
-      <ViewModeControls />
-
-      {focus === "overview" && (
-        <div className="scene-hint">
-          {hovered
-            ? `点击查看：${labelOf(hovered)}`
-            : viewMode === "guided"
-              ? "上下滚动 · 切换预设视角"
-              : "中键旋转 · 滚轮缩放 · 拖动平移"}
-        </div>
-      )}
-
-      {panel && (
-        <article className={`info-panel is-${panelMode}`} key={focus}>
-          <button
-            className="panel-toggle"
-            type="button"
-            aria-label={panelMode === "fullscreen" ? "退出全屏介绍" : "展开全屏介绍"}
-            aria-expanded={panelMode === "fullscreen"}
-            onClick={() => setPanelMode(panelMode === "fullscreen" ? "rail" : "fullscreen")}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M15 5 8 12l7 7" />
-            </svg>
+    <nav className="dock glass" aria-label="工作空间导航">
+      {GUIDED_FOCUSES.map((id, i) => {
+        const Icon = icons[id];
+        return (
+          <button key={id} aria-current={focus === id ? "true" : undefined}
+            aria-label={LABELS[id]} className={hovered === id ? "highlight" : undefined}
+            onClick={() => select(id)}>
+            <Icon aria-hidden />
+            <span className="long-label">{LABELS[id]}</span>
+            <span className="short-label">{mobileLabels[i]}</span>
           </button>
-          <button
-            className="panel-collapse-toggle"
-            type="button"
-            aria-label={panelMode === "collapsed" ? "恢复介绍栏" : "收回介绍栏"}
-            aria-expanded={panelMode !== "collapsed"}
-            onClick={() => setPanelMode(panelMode === "collapsed" ? "rail" : "collapsed")}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m9 5 7 7-7 7" />
-            </svg>
-          </button>
-          <div className="panel-content">
-            <header className="panel-header">
-              <div className="panel-title-row">
-                <span className="panel-emoji" aria-hidden="true">{panel.emoji}</span>
-                <h2>{panel.title}</h2>
-              </div>
-              <div className="panel-subtitle">{panel.subtitle}</div>
-            </header>
-            <div className="panel-body">
-              {panel.items.map((item, index) => (
-                <div className="panel-point" key={index}>
-                  <span className="panel-point-index">{String(index + 1).padStart(2, "0")}</span>
-                  <div className="panel-point-content">
-                    {item.date && <span className="panel-point-date">{item.date}</span>}
-                    <h3>{item.title}</h3>
-                    {item.description && <p>{item.description}</p>}
-                    {item.href && (
-                      <a href={item.href} target="_blank" rel="noreferrer">
-                        {item.linkLabel ?? "查看详情"}
-                        <span aria-hidden="true">↗</span>
+        );
+      })}
+    </nav>
+  );
+}
+
+function Resume({ section }: { section: Section }) {
+  const panel = PANELS[section];
+  const person = section === "person";
+  return (
+    <div className="resume">
+      <header className="intro">
+        <h1 aria-live="polite">{panel.title}{person && <span lang="en">{PROFILE.nameEn}</span>}</h1>
+        <p>{panel.subtitle}</p>
+        {person && (
+          <a className="github" href={`https://github.com/${PROFILE.github}`} target="_blank" rel="noreferrer">
+            <Github aria-hidden />{PROFILE.github}<ArrowUpRight aria-hidden />
+          </a>
+        )}
+      </header>
+      <ul className="entries">
+        {panel.items.map((item, i) => {
+          const Icon = person ? personalIcons[i] ?? UserRound
+            : section === "notebook" ? FileText : section === "computer" ? Cpu : icons[section];
+          const links = item.links ?? (item.href ? [{ label: item.linkLabel ?? "查看详情", href: item.href }] : []);
+          return (
+            <li key={item.title}>
+              <span className={`entry-icon tone-${person ? i : GUIDED_FOCUSES.indexOf(section) - 1}`}>
+                <Icon aria-hidden />
+              </span>
+              <div>
+                {item.date && <span className="entry-meta">{item.date}</span>}
+                <h2>{item.title}</h2>
+                {item.education && (
+                  <dl className="education">
+                    {item.education.map(({ degree, detail }) => (
+                      <div key={degree}>
+                        <dt>{degree}</dt>
+                        <dd>{detail}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {item.description && <p>{item.description}</p>}
+                {item.contribution && <p className="contribution"><strong>我的工作</strong>{item.contribution}</p>}
+                {links.length > 0 && (
+                  <div className="entry-links">
+                    {links.map(({ label, href }) => (
+                      <a key={href} href={href} target="_blank" rel="noreferrer" aria-label={`${item.title} · ${label}`}>
+                        {label}<ArrowUpRight aria-hidden />
                       </a>
-                    )}
+                    ))}
                   </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </article>
-      )}
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
 
-function labelOf(focus: Focus) {
-  const labels: Record<Focus, string> = {
-    overview: "全景",
-    person: "个人信息",
-    computer: "视觉遥操作",
-    notebook: "论文与研究",
-    trophy: "获奖经历",
-    toolrack: "工程项目",
-  };
-  return labels[focus];
+export default function Overlay({ staticPreview }: { staticPreview: boolean }) {
+  const focus = useStore((s) => s.focus);
+  const mode = useStore((s) => s.viewMode);
+  const panel = useStore((s) => s.panelMode);
+  const setPanel = useStore((s) => s.setPanelMode);
+  const collapsed = panel === "collapsed";
+  const fullscreen = panel === "fullscreen";
+  const section = focus === "overview" ? "person" : focus;
+  const Icon = icons[section];
+  const toggle = useRef<HTMLButtonElement>(null);
+  const scroll = useRef<HTMLDivElement>(null);
+  const previousPanel = useRef(panel);
+
+  useLayoutEffect(() => {
+    if (previousPanel.current === "collapsed" && panel === "rail" && document.activeElement === document.body) {
+      toggle.current?.focus({ preventScroll: true });
+    }
+    if (collapsed) toggle.current?.focus({ preventScroll: true });
+    previousPanel.current = panel;
+  }, [panel, collapsed]);
+
+  useLayoutEffect(() => {
+    if (scroll.current) scroll.current.scrollTop = 0;
+  }, [focus]);
+
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      setPanel(panel === "rail" ? "collapsed" : "rail");
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [panel, setPanel]);
+
+  const expandLabel = fullscreen ? "退出全屏阅读" : "全屏阅读";
+  const toggleLabel = collapsed ? "显示简历" : "收起简历";
+  return (
+    <>
+      {!fullscreen && (
+        <header className="toolbar">
+          {staticPreview ? (
+            <span role="status" className="scene-message" title="3D 场景暂时不可用，仍可通过导航浏览简历">静态预览</span>
+          ) : <ViewModeControls />}
+        </header>
+      )}
+      <div className="navigation">
+        {!fullscreen && !staticPreview && (focus === "overview" || mode === "free") && (
+          <p className={mode === "free" ? "hint free-hint" : "hint"}>
+            <Mouse aria-hidden />
+            {mode === "free" ? "中键旋转 · 滚轮缩放 · 左键平移" : "滚动切换视角 · 点击物品查看详情"}
+          </p>
+        )}
+        <Navigation />
+      </div>
+      <article className="panel" aria-label="个人简历">
+        <header className="panel-tools">
+          {!collapsed && (
+            <>
+              <div className="section-label">
+                <Icon aria-hidden />{section === "person" ? "个人简介" : "个人简历"}
+              </div>
+              <button className="round" aria-label={expandLabel} title={expandLabel}
+                aria-expanded={fullscreen} aria-controls="resume" onClick={() => setPanel(fullscreen ? "rail" : "fullscreen")}>
+                {fullscreen ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+              </button>
+            </>
+          )}
+          <button ref={toggle} className={collapsed ? "round glass" : "round"}
+            aria-label={toggleLabel} title={toggleLabel} aria-expanded={!collapsed} aria-controls="resume"
+            onClick={() => setPanel(collapsed ? "rail" : "collapsed")}>
+            {collapsed ? <PanelRightOpen aria-hidden /> : <PanelRightClose aria-hidden />}
+          </button>
+        </header>
+        <div id="resume" ref={scroll} hidden={collapsed} tabIndex={0} role="region" aria-label={PANELS[section].title}>
+          <Resume section={section} />
+        </div>
+      </article>
+    </>
+  );
 }

@@ -2,7 +2,7 @@ import { useGLTF } from "@react-three/drei";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 
-const MODEL_URL = "/models/tool-cabinet.glb";
+const MODEL_URL = "/models/compact/tool-cabinet.glb";
 
 export default function ToolCabinet() {
   const { scene } = useGLTF(MODEL_URL);

@@ -1,3 +1,4 @@
+import { ContactShadows } from "@react-three/drei";
 import Character from "./Character";
 import { KeyboardAndMouse, Monitor } from "./DeskEquipment";
 import Desk from "./Desk";
@@ -9,14 +10,11 @@ import Trophy from "./Trophy";
 export default function Scene() {
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-        <circleGeometry args={[9, 48]} />
-        <meshToonMaterial color="#9babb2" />
-      </mesh>
-
+      <ContactShadows position={[0, 0, 0]} frames={3} resolution={512}
+        scale={10} opacity={0.52} blur={1.5} far={2.6} color="#233454" />
       <Desk />
 
-      <Hotspot id="person" bounce={0.05}>
+      <Hotspot id="person">
         <Character />
       </Hotspot>
 
@@ -24,11 +22,11 @@ export default function Scene() {
         <Monitor />
       </Hotspot>
 
-      <Hotspot id="computer" animated={false}>
+      <Hotspot id="computer">
         <KeyboardAndMouse />
       </Hotspot>
 
-      <Hotspot id="notebook" bounce={0.06}>
+      <Hotspot id="notebook">
         <Notebook />
       </Hotspot>
 
@@ -36,7 +34,7 @@ export default function Scene() {
         <ToolCabinet />
       </Hotspot>
 
-      <Hotspot id="trophy" bounce={0.03}>
+      <Hotspot id="trophy">
         <Trophy />
       </Hotspot>
     </group>

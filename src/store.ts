@@ -1,7 +1,10 @@
 import { create } from "zustand";
 
-export type Focus = "overview" | "person" | "computer" | "notebook" | "trophy" | "toolrack";
+export const GUIDED_FOCUSES = ["overview", "person", "computer", "notebook", "trophy", "toolrack"] as const;
+export type Focus = (typeof GUIDED_FOCUSES)[number];
+export type Section = Exclude<Focus, "overview">;
 export type ViewMode = "guided" | "free";
+export type PanelMode = "rail" | "fullscreen" | "collapsed";
 export type GuidedTransitionStage =
   | "idle"
   | "person-to-computer-before"
@@ -9,65 +12,36 @@ export type GuidedTransitionStage =
   | "computer-to-person-before"
   | "computer-to-person-after";
 
-export const GUIDED_FOCUSES: Focus[] = [
-  "overview",
-  "person",
-  "computer",
-  "notebook",
-  "trophy",
-  "toolrack",
-];
-
 interface State {
   focus: Focus;
-  hovered: Focus | null;
+  hovered: Section | null;
   viewMode: ViewMode;
-  guidedIndex: number;
-  panelRequestId: number;
+  panelMode: PanelMode;
   guidedTransitionStage: GuidedTransitionStage;
-  setFocus: (focus: Focus) => void;
-  setHovered: (focus: Focus | null) => void;
+  select: (focus: Focus, source?: "navigation" | "object") => void;
+  setHovered: (focus: Section | null) => void;
   setViewMode: (mode: ViewMode) => void;
-  setGuidedIndex: (index: number) => void;
+  setPanelMode: (mode: PanelMode) => void;
   setGuidedTransitionStage: (stage: GuidedTransitionStage) => void;
 }
 
 export const useStore = create<State>((set) => ({
-  focus: "person",
+  focus: "overview",
   hovered: null,
   viewMode: "guided",
-  guidedIndex: 1,
-  panelRequestId: 0,
+  panelMode: "rail",
   guidedTransitionStage: "idle",
-  setFocus: (focus) =>
-    set((state) => {
-      const index = GUIDED_FOCUSES.indexOf(focus);
-      return {
-        focus,
-        panelRequestId: state.panelRequestId + 1,
-        guidedIndex: index >= 0 ? index : state.guidedIndex,
-        guidedTransitionStage:
-          state.viewMode === "guided" && state.guidedIndex === 1 && index === 2
-            ? "person-to-computer-before"
-            : state.viewMode === "guided" && state.guidedIndex === 2 && index === 1
-              ? "computer-to-person-before"
-              : "idle",
-      };
-    }),
-  setHovered: (hovered) => set({ hovered }),
-  setViewMode: (viewMode) => set({ viewMode }),
-  setGuidedIndex: (index) => {
-    const guidedIndex = Math.max(0, Math.min(GUIDED_FOCUSES.length - 1, index));
+  // Free exploration only changes the article when an object is clicked.
+  // Explicit navigation always goes to the corresponding preset.
+  select: (focus, source = "navigation") =>
     set((state) => ({
-      guidedIndex,
-      focus: GUIDED_FOCUSES[guidedIndex],
-      guidedTransitionStage:
-        state.guidedIndex === 1 && guidedIndex === 2
-          ? "person-to-computer-before"
-          : state.guidedIndex === 2 && guidedIndex === 1
-            ? "computer-to-person-before"
-            : "idle",
-    }));
-  },
+      focus,
+      viewMode: source === "object" ? state.viewMode : "guided",
+      hovered: null,
+      panelMode: state.panelMode === "fullscreen" ? "fullscreen" : "rail",
+    })),
+  setHovered: (hovered) => set({ hovered }),
+  setViewMode: (viewMode) => set({ viewMode, hovered: null }),
+  setPanelMode: (panelMode) => set({ panelMode, hovered: null }),
   setGuidedTransitionStage: (guidedTransitionStage) => set({ guidedTransitionStage }),
 }));

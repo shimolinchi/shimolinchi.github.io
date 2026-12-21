@@ -1,30 +1,28 @@
-import type { Focus } from "./store";
-import * as THREE from "three";
+import type { Focus, Section } from "./store";
 
-export interface CamShot {
-  pos: THREE.Vector3;
-  target: THREE.Vector3;
-}
+export const PROFILE = {
+  name: "王锐",
+  nameEn: "Rui Wang",
+  github: "shimolinchi",
+};
 
-export const SHOTS: Record<Focus, CamShot> = {
-  overview: { pos: new THREE.Vector3(-6, 5, 8), target: new THREE.Vector3(0, 1.2, -0.35) },
-  person: { pos: new THREE.Vector3(0.15, 2.45, -2.65), target: new THREE.Vector3(0, 2.15, -0.05) },
-  computer: { pos: new THREE.Vector3(0, 2.12, 0.82), target: new THREE.Vector3(0, 1.78, -1.0) },
-  notebook: { pos: new THREE.Vector3(-1.1, 2.6, 0.6), target: new THREE.Vector3(-1.1, 1.5, -0.6) },
-  toolrack: { pos: new THREE.Vector3(-3.2, 2.6, 0.8), target: new THREE.Vector3(-2.95, 1.6, -1.45) },
-  trophy: { pos: new THREE.Vector3(-2.5, 2.25, 0.15), target: new THREE.Vector3(-1.35, 1.62, -1.62) },
+export const LABELS: Record<Focus, string> = {
+  overview: "全景", person: "关于我", computer: "算法项目",
+  notebook: "论文专利", trophy: "获奖经历", toolrack: "结构项目",
 };
 
 export interface PanelItem {
   date?: string;
   title: string;
   description?: string;
+  education?: { degree: string; detail: string }[];
+  contribution?: string;
+  links?: { label: string; href: string }[];
   href?: string;
   linkLabel?: string;
 }
 
 export interface Panel {
-  emoji: string;
   title: string;
   subtitle: string;
   items: PanelItem[];
@@ -33,32 +31,92 @@ export interface Panel {
 const searchLink = (query: string) =>
   `https://www.google.com/search?q=${encodeURIComponent(query)}`;
 
-export const PANELS: Partial<Record<Focus, Panel>> = {
+export const PANELS: Record<Section, Panel> = {
   person: {
-    emoji: "🤖",
-    title: "王锐 / shimolinchi",
-    subtitle: "机器人工程 · 灵巧操作 · 机器人学习",
+    title: PROFILE.name,
+    subtitle: "我在哈尔滨工业大学（深圳）攻读硕士学位，研究灵巧手设计与机器人学习，关注机器人如何在狭小空间内稳定抓取陌生物体。",
     items: [
-      { date: "教育背景", title: "哈尔滨工业大学（深圳）", description: "机器人工程专业本科毕业，已保送本校硕士研究生。关注机器人机构、感知、控制与学习方法的交叉研究。", href: "https://www.hitsz.edu.cn/", linkLabel: "学校官网" },
-      { date: "研究方向", title: "面向真实任务的灵巧机器人", description: "研究灵巧手结构设计、视觉与手套遥操作、动作映射，以及基于强化学习的手内操作。", href: "https://github.com/shimolinchi", linkLabel: "GitHub" },
-      { date: "2025.08-2025.12", title: "算法实习 · 机器人遥操作", description: "参与视觉识别与灵巧手遥操作算法研发，将 MediaPipe、MANUS Glove、YOLO、AUBO 机械臂和 RY-16 灵巧手应用于真实装配任务。", href: "https://github.com/shimolinchi", linkLabel: "项目主页" },
-      { date: "技术能力", title: "软件、算法与工程实现", description: "使用 C/C++、Python、Git、Linux 与 Docker；熟悉 OpenCV、YOLO、ROS、Isaac Lab，并具备机械设计、加工装配和机器人系统集成经验。", href: "https://github.com/shimolinchi", linkLabel: "查看代码" },
-      { date: "科研与竞赛", title: "从原型设计到现场部署", description: "以第一作者完成 IROS 2026 灵巧手论文，形成多项发明专利；曾获机器人赛事全国一等奖、亚洲赛事奖项及国际灵巧操作挑战赛优胜奖。", href: searchLink("shimolinchi 王锐 机器人"), linkLabel: "了解更多" },
+      {
+        date: "教育背景",
+        title: "哈尔滨工业大学（深圳）",
+        education: [
+          { degree: "硕士", detail: "本校推免 · 在读" },
+          { degree: "本科", detail: "机器人工程 · 已毕业" },
+        ],
+        href: "https://www.hitsz.edu.cn/",
+        linkLabel: "学校官网",
+      },
+      {
+        date: "研究方向",
+        title: "灵巧操作与机器人学习",
+        description: "我在 Isaac Lab 中用强化学习训练机械臂和灵巧手协同抓取。在相同的物体布局下，我比较同一策略在有无障碍物信息时的抓取和放置表现。",
+      },
+      {
+        date: "代表性研究 · IROS 2026 · 第一作者",
+        title: "采用变截面肌腱传动的一体化 3D 打印灵巧手",
+        description: "我负责手指机构设计、传动参数优化、样机装配与结构测试，研究如何将肌腱传动集成到一体化打印的手指中。",
+      },
+      {
+        date: "合作研究 · 共同作者",
+        title: "人手示范迁移与控制代码生成",
+        description: "CIMI 从人手示范中学习指尖接触轨迹，我负责项目代码整理。AGenCode 利用仿真反馈，让编程智能体生成闭环控制程序。",
+        links: [
+          { label: "CIMI 论文", href: "https://arxiv.org/abs/2610.41028" },
+          { label: "AGenCode 论文", href: "https://arxiv.org/abs/2612.20951" },
+        ],
+      },
+      {
+        date: "算法实习 · 2025.08 – 2025.12",
+        title: "灵巧手遥操作与机器人装配",
+        description: "我参与开发基于视觉和数据手套的遥操作系统，将人手动作映射到 RY-16 灵巧手，并结合视觉识别与 AUBO 机械臂，在真实装配任务中验证抓取和放置流程。",
+      },
     ],
   },
   computer: {
-    emoji: "🖥️",
     title: "算法项目",
-    subtitle: "视觉感知 · 动作映射 · 强化学习",
+    subtitle: "灵巧操作 · 强化学习 · 模仿学习",
     items: [
-      { date: "2025", title: "MediaPipe 视觉遥操作", description: "基于 RGB 相机提取手部关键点，并映射到 RY-16 灵巧手关节。", href: searchLink("MediaPipe hand landmarks robotic hand teleoperation"), linkLabel: "相关技术" },
-      { date: "2025", title: "MANUS Glove 动作映射", description: "完成手部姿态采集、数据滤波、动作映射与实时控制。", href: "https://www.manus-meta.com/", linkLabel: "MANUS" },
-      { date: "2025-2026", title: "Isaac Lab 灵巧手强化学习", description: "搭建方块旋转任务，并使用 PPO 训练灵巧手完成姿态调整。", href: "https://isaac-sim.github.io/IsaacLab/", linkLabel: "Isaac Lab" },
-      { date: "2025", title: "YOLO 机器人装配系统", description: "结合 YOLO、AUBO 机械臂与 RY-16 灵巧手完成装配任务。", href: "https://github.com/ultralytics/ultralytics", linkLabel: "YOLO" },
+      {
+        title: "DeformableDexGrasp",
+        date: "可变形物体灵巧抓取",
+        description: "在 Isaac Sim 和 UIPC 中训练 xArm 机械臂与 XHand 灵巧手协同抓取。通过有限元仿真模拟物体受力后的形变，结合轨迹回放，对比抓取刚体和柔性物体时的表现。",
+        links: [
+          { label: "GitHub（私有仓库）", href: "https://github.com/conradcao/DeformableDexGrasp" },
+        ],
+      },
+      {
+        title: "ZIP",
+        date: "大规模物理交互预训练与零样本操作",
+        description: "ZIP 在仿真中用多达 10 万个物体练习抓取、推动和转动。面对新任务，规划器给出物体的目标位姿，策略根据当前观测控制机械臂和灵巧手，无需针对任务微调。",
+        contribution: "参与目标条件强化学习策略的训练与评估，覆盖杂乱桌面、容器和柜体场景，并对比有无障碍物观测时的操作表现。",
+        links: [
+          { label: "项目主页", href: "https://zip-rss.pages.dev/" },
+          { label: "训练过程", href: "https://zip-rss.pages.dev/#learning" },
+        ],
+      },
+      {
+        title: "CIMI",
+        date: "从人手示范学习灵巧操作 · 论文共同作者",
+        description: "人手和机器人使用几何形状相同的指尖模块，从相同视角记录接触过程。CIMI 学习指尖接触轨迹，再协调手腕和手指动作，让 LEAP 和 Wuji 灵巧手从同一套人手示范中学会拾取硬币和小方块。",
+        contribution: "负责项目代码整理。",
+        links: [
+          { label: "项目主页", href: "https://nus-lins-lab.github.io/CIMIWeb/" },
+          { label: "arXiv", href: "https://arxiv.org/abs/2610.41028" },
+        ],
+      },
+      {
+        title: "AGenCode",
+        date: "用编程智能体生成机器人控制策略",
+        description: "编程智能体在仿真中编写、运行和修正控制代码。生成的程序能根据实时观测直接控制机器人，执行时无需调用大模型。在 XHand 的 18,200 个未参与开发的仿真抓取样例上，代码策略的成功率为 98.95%。",
+        links: [
+          { label: "项目主页", href: "https://agencodeweb.github.io/" },
+          { label: "arXiv", href: "https://arxiv.org/abs/2612.20951" },
+        ],
+      },
+      { title: "CIMI-Force" },
     ],
   },
   notebook: {
-    emoji: "📖",
     title: "论文与专利",
     subtitle: "灵巧手结构、传动与机器人感知",
     items: [
@@ -70,7 +128,6 @@ export const PANELS: Partial<Record<Focus, Panel>> = {
     ],
   },
   trophy: {
-    emoji: "🏆",
     title: "获奖经历",
     subtitle: "机器人竞赛 · 科技创新 · 综合荣誉",
     items: [
@@ -87,7 +144,6 @@ export const PANELS: Partial<Record<Focus, Panel>> = {
     ],
   },
   toolrack: {
-    emoji: "🛠️",
     title: "结构项目",
     subtitle: "机械设计 · 加工装配 · 系统集成",
     items: [
