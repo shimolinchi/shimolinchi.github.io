@@ -76,22 +76,14 @@ export const PANELS: Record<Section, Panel> = {
     title: "算法项目",
     subtitle: "灵巧操作 · 强化学习 · 模仿学习",
     items: [
+      { title: "CIMI-Force" },
       {
-        title: "DeformableDexGrasp",
-        date: "可变形物体灵巧抓取",
-        description: "在 Isaac Sim 和 UIPC 中训练 xArm 机械臂与 XHand 灵巧手协同抓取。通过有限元仿真模拟物体受力后的形变，结合轨迹回放，对比抓取刚体和柔性物体时的表现。",
+        title: "AGenCode",
+        date: "用编程智能体生成机器人控制策略",
+        description: "编程智能体在仿真中编写、运行和修正控制代码。生成的程序能根据实时观测直接控制机器人，执行时无需调用大模型。在 XHand 的 18,200 个未参与开发的仿真抓取样例上，代码策略的成功率为 98.95%。",
         links: [
-          { label: "GitHub（私有仓库）", href: "https://github.com/conradcao/DeformableDexGrasp" },
-        ],
-      },
-      {
-        title: "ZIP",
-        date: "大规模物理交互预训练与零样本操作",
-        description: "ZIP 在仿真中用多达 10 万个物体练习抓取、推动和转动。面对新任务，规划器给出物体的目标位姿，策略根据当前观测控制机械臂和灵巧手，无需针对任务微调。",
-        contribution: "参与目标条件强化学习策略的训练与评估，覆盖杂乱桌面、容器和柜体场景，并对比有无障碍物观测时的操作表现。",
-        links: [
-          { label: "项目主页", href: "https://zip-rss.pages.dev/" },
-          { label: "训练过程", href: "https://zip-rss.pages.dev/#learning" },
+          { label: "项目主页", href: "https://agencodeweb.github.io/" },
+          { label: "arXiv", href: "https://arxiv.org/abs/2612.20951" },
         ],
       },
       {
@@ -105,15 +97,23 @@ export const PANELS: Record<Section, Panel> = {
         ],
       },
       {
-        title: "AGenCode",
-        date: "用编程智能体生成机器人控制策略",
-        description: "编程智能体在仿真中编写、运行和修正控制代码。生成的程序能根据实时观测直接控制机器人，执行时无需调用大模型。在 XHand 的 18,200 个未参与开发的仿真抓取样例上，代码策略的成功率为 98.95%。",
+        title: "ZIP",
+        date: "大规模物理交互预训练与零样本操作",
+        description: "ZIP 在仿真中用多达 10 万个物体练习抓取、推动和转动。面对新任务，规划器给出物体的目标位姿，策略根据当前观测控制机械臂和灵巧手，无需针对任务微调。",
+        contribution: "参与目标条件强化学习策略的训练与评估，覆盖杂乱桌面、容器和柜体场景，并对比有无障碍物观测时的操作表现。",
         links: [
-          { label: "项目主页", href: "https://agencodeweb.github.io/" },
-          { label: "arXiv", href: "https://arxiv.org/abs/2612.20951" },
+          { label: "项目主页", href: "https://zip-rss.pages.dev/" },
+          { label: "训练过程", href: "https://zip-rss.pages.dev/#learning" },
         ],
       },
-      { title: "CIMI-Force" },
+      {
+        title: "DeformableDexGrasp",
+        date: "可变形物体灵巧抓取",
+        description: "在 Isaac Sim 和 UIPC 中训练 xArm 机械臂与 XHand 灵巧手协同抓取。通过有限元仿真模拟物体受力后的形变，结合轨迹回放，对比抓取刚体和柔性物体时的表现。",
+        links: [
+          { label: "GitHub（私有仓库）", href: "https://github.com/conradcao/DeformableDexGrasp" },
+        ],
+      },
     ],
   },
   notebook: {
@@ -121,7 +121,7 @@ export const PANELS: Record<Section, Panel> = {
     subtitle: "灵巧手结构、传动与机器人感知",
     items: [
       { date: "IROS 2026", title: "Design of an Integrated 3D-Printed Hand with Variable Cross-Section Tendon Transmission for Dexterous Manipulation", description: "第一作者论文。", href: searchLink("Design of an Integrated 3D-Printed Hand with Variable Cross-Section Tendon Transmission for Dexterous Manipulation"), linkLabel: "检索论文" },
-      { date: "CN117104334A", title: "一种差动手指夹小球", description: "发明专利。", href: "https://patents.google.com/patent/CN117104334A/zh", linkLabel: "查看专利" },
+      { date: "CN117104334A", title: "一种差分舵轮及小车", description: "发明专利。", href: "https://patents.google.com/patent/CN117104334A/zh", linkLabel: "查看专利" },
       { date: "CN121505241A", title: "基于双路扩散的多模态大模型具身感知与控制系统", description: "发明专利。", href: "https://patents.google.com/patent/CN121505241A/zh", linkLabel: "查看专利" },
       { date: "202610548541.0", title: "一种一体化 3D 打印灵巧手指及运动学建模方法", description: "发明专利申请。", href: searchLink("202610548541.0 专利"), linkLabel: "检索专利" },
       { date: "202610548369.9", title: "一种基于变截面肌腱传动的 3D 打印手指机构", description: "发明专利申请。", href: searchLink("202610548369.9 专利"), linkLabel: "检索专利" },

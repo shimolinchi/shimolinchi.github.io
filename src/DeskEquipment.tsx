@@ -34,8 +34,8 @@ function PropModel({ url, position, rotation = [0, 0, 0], scale }: {
   );
 }
 
-const MONITOR_URL = "/models/compact/monitor-v3.glb";
-const PERIPHERALS_URL = "/models/compact/peripherals.glb";
+const MONITOR_URL = "/models/v2/monitor-v3.glb";
+const PERIPHERALS_URL = "/models/v2/peripherals.glb";
 const SCREEN_PREVIEW = "/models/compact/screen.webp";
 
 function MonitorScreen() {

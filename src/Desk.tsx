@@ -2,7 +2,7 @@ import { useGLTF } from "@react-three/drei";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 
-const MODEL_URL = "/models/compact/wooden-desk.glb";
+const MODEL_URL = "/models/v2/wooden-desk.glb";
 
 export default function Desk() {
   const { scene } = useGLTF(MODEL_URL);

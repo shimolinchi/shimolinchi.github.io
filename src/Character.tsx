@@ -3,7 +3,7 @@ import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { useStore } from "./store";
 
-const MODEL_URL = "/models/compact/character.glb";
+const MODEL_URL = "/models/v2/character.glb";
 
 export default function Character() {
   const hideForComputerShot = useStore(

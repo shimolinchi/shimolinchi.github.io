@@ -2,7 +2,7 @@ import { useGLTF } from "@react-three/drei";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 
-const MODEL_URL = "/models/compact/trophy.glb";
+const MODEL_URL = "/models/v2/trophy.glb";
 
 export default function Trophy() {
   const { scene } = useGLTF(MODEL_URL);

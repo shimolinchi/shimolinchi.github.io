@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { LABELS, PANELS, PROFILE } from "./content";
 import { GUIDED_FOCUSES, useStore, type Section } from "./store";
+import useTheme from "./useTheme";
 import ViewModeControls from "./ViewModeControls";
 
 const icons = {
@@ -127,6 +128,13 @@ export default function Overlay({ staticPreview }: { staticPreview: boolean }) {
     return () => window.removeEventListener("keydown", handleKey);
   }, [panel, setPanel]);
 
+  const theme = useTheme();
+  const themeButton = (
+    <button type="button" className={fullscreen ? "theme-toggle round" : "theme-toggle glass"}
+      aria-label={theme.label} title={theme.label} onClick={theme.toggle}>
+      <span className="theme-symbol" aria-hidden="true" />
+    </button>
+  );
   const expandLabel = fullscreen ? "退出全屏阅读" : "全屏阅读";
   const toggleLabel = collapsed ? "显示简历" : "收起简历";
   return (
@@ -136,6 +144,7 @@ export default function Overlay({ staticPreview }: { staticPreview: boolean }) {
           {staticPreview ? (
             <span role="status" className="scene-message" title="3D 场景暂时不可用，仍可通过导航浏览简历">静态预览</span>
           ) : <ViewModeControls />}
+          {themeButton}
         </header>
       )}
       <div className="navigation">
@@ -154,6 +163,7 @@ export default function Overlay({ staticPreview }: { staticPreview: boolean }) {
               <div className="section-label">
                 <Icon aria-hidden />{section === "person" ? "个人简介" : "个人简历"}
               </div>
+              {fullscreen && themeButton}
               <button className="round" aria-label={expandLabel} title={expandLabel}
                 aria-expanded={fullscreen} aria-controls="resume" onClick={() => setPanel(fullscreen ? "rail" : "fullscreen")}>
                 {fullscreen ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
