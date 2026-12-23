@@ -1,4 +1,4 @@
-import type { Focus, Section } from "./store";
+import type { Destination, Section, Project } from "./store";
 
 export const PROFILE = {
   name: "王锐",
@@ -6,12 +6,14 @@ export const PROFILE = {
   github: "shimolinchi",
 };
 
-export const LABELS: Record<Focus, string> = {
+export const LABELS: Record<Destination, string> = {
+  force: "CIMI-Force", agencode: "AGenCode", cimi: "CIMI", zip: "ZIP", deform: "DeformableDexGrasp",
   overview: "全景", person: "关于我", computer: "算法项目",
   notebook: "论文专利", trophy: "获奖经历", toolrack: "结构项目",
 };
 
 export interface PanelItem {
+  project?: Project;
   date?: string;
   title: string;
   description?: string;
@@ -76,9 +78,9 @@ export const PANELS: Record<Section, Panel> = {
     title: "算法项目",
     subtitle: "灵巧操作 · 强化学习 · 模仿学习",
     items: [
-      { title: "CIMI-Force" },
+      { project: "force", title: LABELS.force },
       {
-        title: "AGenCode",
+        project: "agencode", title: LABELS.agencode,
         date: "用编程智能体生成机器人控制策略",
         description: "编程智能体在仿真中编写、运行和修正控制代码。生成的程序能根据实时观测直接控制机器人，执行时无需调用大模型。在 XHand 的 18,200 个未参与开发的仿真抓取样例上，代码策略的成功率为 98.95%。",
         links: [
@@ -87,7 +89,7 @@ export const PANELS: Record<Section, Panel> = {
         ],
       },
       {
-        title: "CIMI",
+        project: "cimi", title: LABELS.cimi,
         date: "从人手示范学习灵巧操作 · 论文共同作者",
         description: "人手和机器人使用几何形状相同的指尖模块，从相同视角记录接触过程。CIMI 学习指尖接触轨迹，再协调手腕和手指动作，让 LEAP 和 Wuji 灵巧手从同一套人手示范中学会拾取硬币和小方块。",
         contribution: "负责项目代码整理。",
@@ -97,7 +99,7 @@ export const PANELS: Record<Section, Panel> = {
         ],
       },
       {
-        title: "ZIP",
+        project: "zip", title: LABELS.zip,
         date: "大规模物理交互预训练与零样本操作",
         description: "ZIP 在仿真中用多达 10 万个物体练习抓取、推动和转动。面对新任务，规划器给出物体的目标位姿，策略根据当前观测控制机械臂和灵巧手，无需针对任务微调。",
         contribution: "参与目标条件强化学习策略的训练与评估，覆盖杂乱桌面、容器和柜体场景，并对比有无障碍物观测时的操作表现。",
@@ -107,7 +109,7 @@ export const PANELS: Record<Section, Panel> = {
         ],
       },
       {
-        title: "DeformableDexGrasp",
+        project: "deform", title: LABELS.deform,
         date: "可变形物体灵巧抓取",
         description: "在 Isaac Sim 和 UIPC 中训练 xArm 机械臂与 XHand 灵巧手协同抓取。通过有限元仿真模拟物体受力后的形变，结合轨迹回放，对比抓取刚体和柔性物体时的表现。",
         links: [

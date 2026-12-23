@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import {
-  ArrowUpRight, BookOpen, Box, BriefcaseBusiness, CodeXml, Cpu,
+  ChevronLeft, ChevronRight, Scan, ArrowUpRight, BookOpen, Box, BriefcaseBusiness, CodeXml, Cpu,
   FileText, Github, GraduationCap, Maximize2, Minimize2, Monitor, Mouse,
   PanelRightClose, PanelRightOpen, Shapes, Trophy, UserRound, Wrench,
 } from "lucide-react";
 import { LABELS, PANELS, PROFILE } from "./content";
-import { GUIDED_FOCUSES, useStore, type Section } from "./store";
-import useTheme from "./useTheme";
+import { GUIDED_FOCUSES, PROJECTS, isProject, navigationFocus, useStore, type Section } from "./store";
+import type useTheme from "./useTheme";
 import ViewModeControls from "./ViewModeControls";
 
 const icons = {
@@ -24,8 +24,8 @@ function Navigation() {
       {GUIDED_FOCUSES.map((id, i) => {
         const Icon = icons[id];
         return (
-          <button key={id} aria-current={focus === id ? "true" : undefined}
-            aria-label={LABELS[id]} className={hovered === id ? "highlight" : undefined}
+          <button key={id} aria-current={navigationFocus(focus) === id ? "true" : undefined}
+            aria-label={LABELS[id]} className={hovered && navigationFocus(hovered) === id ? "highlight" : undefined}
             onClick={() => select(id)}>
             <Icon aria-hidden />
             <span className="long-label">{LABELS[id]}</span>
@@ -37,7 +37,9 @@ function Navigation() {
   );
 }
 
-function Resume({ section }: { section: Section }) {
+function Resume({ section, staticPreview }: { section: Section; staticPreview: boolean }) {
+  const focus = useStore((s) => s.focus);
+  const select = useStore((s) => s.select);
   const panel = PANELS[section];
   const person = section === "person";
   return (
@@ -45,6 +47,9 @@ function Resume({ section }: { section: Section }) {
       <header className="intro">
         <h1 aria-live="polite">{panel.title}{person && <span lang="en">{PROFILE.nameEn}</span>}</h1>
         <p>{panel.subtitle}</p>
+        {section === "computer" && !staticPreview && (
+          <p className="project-hint"><Scan aria-hidden />点击项目，前往对应实验位</p>
+        )}
         {person && (
           <a className="github" href={`https://github.com/${PROFILE.github}`} target="_blank" rel="noreferrer">
             <Github aria-hidden />{PROFILE.github}<ArrowUpRight aria-hidden />
@@ -57,13 +62,20 @@ function Resume({ section }: { section: Section }) {
             : section === "notebook" ? FileText : section === "computer" ? Cpu : icons[section];
           const links = item.links ?? (item.href ? [{ label: item.linkLabel ?? "查看详情", href: item.href }] : []);
           return (
-            <li key={item.title}>
+            <li key={item.title} data-project={item.project}
+              className={item.project && focus === item.project ? "selected-project" : undefined}>
               <span className={`entry-icon tone-${person ? i : GUIDED_FOCUSES.indexOf(section) - 1}`}>
                 <Icon aria-hidden />
               </span>
               <div>
                 {item.date && <span className="entry-meta">{item.date}</span>}
-                <h2>{item.title}</h2>
+                <h2>{item.project && !staticPreview ? (
+                  <button type="button" className="project-link" aria-label={`前往 ${item.title} 实验位`}
+                    aria-current={focus === item.project ? "location" : undefined}
+                    onClick={() => item.project && select(item.project)}>
+                    {item.title}<Scan aria-hidden />
+                  </button>
+                ) : item.title}</h2>
                 {item.education && (
                   <dl className="education">
                     {item.education.map(({ degree, detail }) => (
@@ -94,18 +106,23 @@ function Resume({ section }: { section: Section }) {
   );
 }
 
-export default function Overlay({ staticPreview }: { staticPreview: boolean }) {
+export default function Overlay({ staticPreview, theme }: { staticPreview: boolean; theme: ReturnType<typeof useTheme> }) {
   const focus = useStore((s) => s.focus);
   const mode = useStore((s) => s.viewMode);
   const panel = useStore((s) => s.panelMode);
   const setPanel = useStore((s) => s.setPanelMode);
   const collapsed = panel === "collapsed";
   const fullscreen = panel === "fullscreen";
-  const section = focus === "overview" ? "person" : focus;
+  const page = navigationFocus(focus);
+  const section = page === "overview" ? "person" : page;
+  const select = useStore((s) => s.select);
+  const current = isProject(focus) ? PROJECTS.indexOf(focus) : -1;
+  const stepProject = (step: number) => select(PROJECTS[(current + step + PROJECTS.length) % PROJECTS.length]);
   const Icon = icons[section];
   const toggle = useRef<HTMLButtonElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const previousPanel = useRef(panel);
+  const previousFocus = useRef(focus);
 
   useLayoutEffect(() => {
     if (previousPanel.current === "collapsed" && panel === "rail" && document.activeElement === document.body) {
@@ -116,8 +133,15 @@ export default function Overlay({ staticPreview }: { staticPreview: boolean }) {
   }, [panel, collapsed]);
 
   useLayoutEffect(() => {
-    if (scroll.current) scroll.current.scrollTop = 0;
-  }, [focus]);
+    const container = scroll.current;
+    if (!container || collapsed) return;
+    if (!isProject(focus) && previousFocus.current === focus) return;
+    previousFocus.current = focus;
+    const active = container.querySelector<HTMLElement>(".selected-project");
+    container.scrollTop = active
+      ? container.scrollTop + active.getBoundingClientRect().top - container.getBoundingClientRect().top - 12
+      : 0;
+  }, [focus, collapsed, fullscreen]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -128,7 +152,6 @@ export default function Overlay({ staticPreview }: { staticPreview: boolean }) {
     return () => window.removeEventListener("keydown", handleKey);
   }, [panel, setPanel]);
 
-  const theme = useTheme();
   const themeButton = (
     <button type="button" className={fullscreen ? "theme-toggle round" : "theme-toggle glass"}
       aria-label={theme.label} title={theme.label} onClick={theme.toggle}>
@@ -141,6 +164,17 @@ export default function Overlay({ staticPreview }: { staticPreview: boolean }) {
     <>
       {!fullscreen && (
         <header className="toolbar">
+          {current >= 0 && !staticPreview && (
+            <div className="project-tour glass" role="group" data-active={focus} aria-label="切换算法项目">
+              <button aria-label="上一个项目" onClick={() => stepProject(-1)}>
+                <ChevronLeft aria-hidden />
+              </button>
+              <span aria-live="polite">{LABELS[focus]}</span>
+              <button aria-label="下一个项目" onClick={() => stepProject(1)}>
+                <ChevronRight aria-hidden />
+              </button>
+            </div>
+          )}
           {staticPreview ? (
             <span role="status" className="scene-message" title="3D 场景暂时不可用，仍可通过导航浏览简历">静态预览</span>
           ) : <ViewModeControls />}
@@ -149,9 +183,9 @@ export default function Overlay({ staticPreview }: { staticPreview: boolean }) {
       )}
       <div className="navigation">
         {!fullscreen && !staticPreview && (focus === "overview" || mode === "free") && (
-          <p className={mode === "free" ? "hint free-hint" : "hint"}>
+          <p className="hint">
             <Mouse aria-hidden />
-            {mode === "free" ? "中键旋转 · 滚轮缩放 · 左键平移" : "滚动切换视角 · 点击物品查看详情"}
+            {mode === "free" ? "中键旋转 · 滚轮缩放 · 左键平移" : "蓝色标记探索算法项目 · 滚动切换视角"}
           </p>
         )}
         <Navigation />
@@ -161,7 +195,7 @@ export default function Overlay({ staticPreview }: { staticPreview: boolean }) {
           {!collapsed && (
             <>
               <div className="section-label">
-                <Icon aria-hidden />{section === "person" ? "个人简介" : "个人简历"}
+                <Icon aria-hidden />{section === "person" ? "个人简介" : LABELS[section]}
               </div>
               {fullscreen && themeButton}
               <button className="round" aria-label={expandLabel} title={expandLabel}
@@ -177,7 +211,7 @@ export default function Overlay({ staticPreview }: { staticPreview: boolean }) {
           </button>
         </header>
         <div id="resume" ref={scroll} hidden={collapsed} tabIndex={0} role="region" aria-label={PANELS[section].title}>
-          <Resume section={section} />
+          <Resume section={section} staticPreview={staticPreview} />
         </div>
       </article>
     </>

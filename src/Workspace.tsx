@@ -10,7 +10,7 @@ function Ready({ onReady }: { onReady: (ready: boolean) => void }) {
   return null;
 }
 
-export default function Workspace() {
+export default function Workspace({ dark }: { dark: boolean }) {
   const [ready, setReady] = useState(false);
   const setHovered = useStore((s) => s.setHovered);
   return (
@@ -22,18 +22,19 @@ export default function Workspace() {
         camera={{ position: SHOTS.overview.pos.toArray(), fov: 40 }}
         gl={{ alpha: true, antialias: true }}
       >
-        <ambientLight intensity={0.95} />
-        <hemisphereLight args={["#f9fbff", "#c5bbae", 1.15]} />
+        <ambientLight intensity={dark ? 0.36 : 0.96} />
+        <hemisphereLight args={[dark ? "#819fd4" : "#f9fbff", "#c5bbae", dark ? .68 : 1.12]} />
         <directionalLight
           position={[4, 8, 5]}
-          intensity={2.05}
+          intensity={dark ? 1.02 : 2.05}
+          color={dark ? "#96b5ef" : "#fff9f2"}
           castShadow
           shadow-normalBias={0.012}
           shadow-mapSize={[1024, 1024]}
         />
-        <directionalLight position={[-4, 5, -4]} intensity={1.5} color="#e8f1ff" />
+        <directionalLight position={[-4, 5, -4]} intensity={dark ? .75 : 1.5} color={dark ? "#ffddbc" : "#e8f1ff"} />
         <Suspense fallback={null}>
-          <Scene />
+          <Scene dark={dark} />
           <Ready onReady={setReady} />
         </Suspense>
         <CameraRig />

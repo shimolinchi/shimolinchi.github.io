@@ -2,7 +2,7 @@ import { useGLTF } from "@react-three/drei";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 
-const MODEL_URL = "/models/v2/notebook.glb";
+const MODEL_URL = "/models/v3/notebook.glb";
 
 export default function Notebook() {
   const { scene } = useGLTF(MODEL_URL);
@@ -20,7 +20,7 @@ export default function Notebook() {
   return (
     <primitive
       object={model}
-      position={[-1.1, 1.33, -0.6]}
+      position={[-1.1, 1.333, -0.6]}
       rotation={[-0.035, 0.3, 0]}
       scale={0.55}
     />

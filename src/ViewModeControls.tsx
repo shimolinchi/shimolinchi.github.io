@@ -6,10 +6,10 @@ export default function ViewModeControls() {
   const setMode = useStore((s) => s.setViewMode);
   return (
     <div className="view-mode glass" role="group" aria-label="视角模式">
-      <button aria-pressed={mode === "guided"} onClick={() => setMode("guided")}>
+      <button aria-label="引导" aria-pressed={mode === "guided"} onClick={() => setMode("guided")}>
         <Compass aria-hidden />引导
       </button>
-      <button aria-pressed={mode === "free"} onClick={() => setMode("free")}>
+      <button aria-label="自由" aria-pressed={mode === "free"} onClick={() => setMode("free")}>
         <Orbit aria-hidden />自由
       </button>
     </div>

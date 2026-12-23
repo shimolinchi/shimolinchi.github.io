@@ -1,8 +1,9 @@
 import { Component, lazy, Suspense, useState, type ReactNode } from "react";
 import { Plus } from "lucide-react";
 import { LABELS } from "./content";
+import useTheme from "./useTheme";
 import Overlay from "./Overlay";
-import { useStore, type Section } from "./store";
+import { useStore, isProject, type HotspotId } from "./store";
 
 const Workspace = lazy(() => import("./Workspace"));
 
@@ -21,12 +22,16 @@ class SceneBoundary extends Component<{ children: ReactNode; onError: () => void
 
 // Normalized coordinates in the 1.36:1 overview frame, shared by the
 // local loading poster and the live perspective camera.
-const anchors: [Section, number, number][] = [
-  ["toolrack", 22, 45],
-  ["trophy", 44.8, 22],
-  ["notebook", 56, 43],
-  ["computer", 66, 26],
-  ["person", 81, 41],
+const anchors: [HotspotId, number, number][] = [
+  ["toolrack", 26.4, 55.9],
+  ["trophy", 43.2, 51.2],
+  ["notebook", 49, 59.1],
+  ["agencode", 58.5, 45.8],
+  ["person", 66.1, 54],
+  ["deform", 18.6, 38.6],
+  ["cimi", 42.6, 28.6],
+  ["force", 70.6, 26.2],
+  ["zip", 91.15, 28.9],
 ];
 
 function Markers() {
@@ -39,6 +44,7 @@ function Markers() {
     <div className="markers">
       {anchors.map(([id, x, y]) => (
         <button key={id} className={hovered === id ? "marker active" : "marker"}
+          data-project={isProject(id) || undefined} data-destination={id}
           style={{ left: x + "%", top: y + "%" }} aria-label={`查看${LABELS[id]}`}
           onPointerEnter={(e) => { if (e.pointerType === "mouse") setHovered(id); }}
           onPointerLeave={() => setHovered(null)}
@@ -52,21 +58,23 @@ function Markers() {
 }
 
 export default function App() {
+  const theme = useTheme();
   const [failed, setFailed] = useState(false);
   const panelMode = useStore((s) => s.panelMode);
   const hovered = useStore((s) => s.hovered);
   return (
     <main className={`workspace is-${panelMode}`}>
       <div className="stage" aria-hidden={panelMode === "fullscreen"} style={{cursor: hovered ? "pointer" : "auto"}}>
+        <link rel="preload" href="/models/v3/character.glb" as="fetch" crossOrigin="anonymous" />
         <img className="poster" src="/workspace.webp" alt="" />
         <SceneBoundary onError={() => setFailed(true)}>
           <Suspense fallback={null}>
-            <Workspace />
+            <Workspace dark={theme.dark} />
           </Suspense>
         </SceneBoundary>
         <Markers />
       </div>
-      <Overlay staticPreview={failed} />
+      <Overlay staticPreview={failed} theme={theme} />
     </main>
   );
 }

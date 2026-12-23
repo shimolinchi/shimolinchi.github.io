@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -5,4 +6,15 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
   base: "/",
+  build: {
+    // The homepage proxy serves scripts and models but no standalone .bin or .txt.
+    assetsInlineLimit: (file) => file.endsWith("/lab/studio.bin") ? true : undefined,
+    rollupOptions: {
+      output: {
+        banner: (chunk) => chunk.name === "Workspace"
+          ? "/*!\n" + readFileSync("public/models/v3/lab-credits.txt", "utf8") + "*/"
+          : "",
+      },
+    },
+  },
 });

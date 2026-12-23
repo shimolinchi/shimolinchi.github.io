@@ -39,5 +39,5 @@ export default function useTheme() {
     }
   }
 
-  return { label, toggle };
+  return { label, toggle, dark: theme === "dark" };
 }

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { Object3D } from "three";
 import type { ThreeEvent } from "@react-three/fiber";
-import { useStore, type Section } from "./store";
+import { useStore, type HotspotId } from "./store";
 
 // Three's raycaster also intersects invisible descendants of a group.
 function visible(event: ThreeEvent<MouseEvent>) {
@@ -11,7 +11,7 @@ function visible(event: ThreeEvent<MouseEvent>) {
   return true;
 }
 
-export default function Hotspot({ id, children }: { id: Section; children: ReactNode }) {
+export default function Hotspot({ id, children }: { id: HotspotId; children: ReactNode }) {
   const select = useStore((s) => s.select);
   const setHovered = useStore((s) => s.setHovered);
   return (

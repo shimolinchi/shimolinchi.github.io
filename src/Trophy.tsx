@@ -2,7 +2,7 @@ import { useGLTF } from "@react-three/drei";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 
-const MODEL_URL = "/models/v2/trophy.glb";
+const MODEL_URL = "/models/v3/trophy.glb";
 
 export default function Trophy() {
   const { scene } = useGLTF(MODEL_URL);
@@ -17,7 +17,7 @@ export default function Trophy() {
     });
   }, [model]);
 
-  return <primitive object={model} position={[-1.35, 1.36, -1.62]} scale={0.52} />;
+  return <primitive object={model} position={[-1.35, 1.338, -1.62]} scale={0.52} />;
 }
 
 useGLTF.preload(MODEL_URL);

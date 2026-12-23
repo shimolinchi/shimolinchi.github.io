@@ -4,12 +4,14 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import { SHOTS } from "./shots";
-import { GUIDED_FOCUSES, useStore } from "./store";
+import { GUIDED_FOCUSES, navigationFocus, isProject, useStore, type Destination } from "./store";
 
 const CAMERA_EASING = 7;
 const PERSON_COMPUTER_DURATION = 1.55;
 const MODEL_SWAP_PROGRESS = 0.48;
 const WHEEL_COOLDOWN = 650;
+const ROOM = new THREE.Box3(new THREE.Vector3(-6.78, .2, -4.31), new THREE.Vector3(5.04, 6.6, 7.38));
+const PAN_AREA = new THREE.Box3(new THREE.Vector3(-5.8, .5, -4.06), new THREE.Vector3(4.28, 3.75, .7));
 
 const PERSON_POSITION = SHOTS.person.pos.clone();
 const COMPUTER_POSITION = SHOTS.computer.pos.clone();
@@ -46,6 +48,12 @@ export default function CameraRig() {
   const focus = useStore((state) => state.focus);
   const setTransitionStage = useStore((state) => state.setGuidedTransitionStage);
   const currentLookAt = useRef(SHOTS.overview.target.clone());
+  const verticalShift = useRef(0);
+  const flight = useRef<{
+    from: THREE.Vector3; target: THREE.Vector3; height: number; elapsed: number; duration: number;
+    leavingScreen: boolean;
+  } | null>(null);
+  const previous = useRef<Destination>("overview");
   const path = useRef({ direction: 0, elapsed: 0, swapped: false });
   const reduceMotion = useRef(window.matchMedia("(prefers-reduced-motion: reduce)"));
 
@@ -63,9 +71,30 @@ export default function CameraRig() {
       if (focus === "computer" && camera.position.distanceTo(PERSON_POSITION) < 0.01) direction = 1;
       if (focus === "person" && camera.position.distanceTo(COMPUTER_POSITION) < 0.01) direction = -1;
     }
+    // Lift the camera over the screen and chair when crossing between benches.
+    // Each interruption starts at the current pose, never the previous preset.
+    flight.current = null;
+    if (viewMode === "guided" && !direction && !reduceMotion.current.matches) {
+      const distance = camera.position.distanceTo(SHOTS[focus].pos);
+      const screenShot = focus === "computer" || focus === "agencode";
+      const nearScreen = camera.position.distanceTo(COMPUTER_POSITION) < .95;
+      const visit = isProject(focus) || isProject(previous.current);
+      if (distance > .05 && (visit || nearScreen || focus === "person" || previous.current === "person")) {
+        // A new destination may be requested at the peak of an unfinished move.
+        const clearance = ROOM.max.y - Math.max(camera.position.y, SHOTS[focus].pos.y);
+        flight.current = {
+          from: camera.position.clone(), target: currentLookAt.current.clone(), elapsed: 0,
+          leavingScreen: nearScreen && !screenShot,
+          height: Math.min(1.8, distance * .47, clearance),
+          duration: THREE.MathUtils.clamp(.44 + distance * .075, .5, 1.2),
+        };
+      }
+    }
+    previous.current = focus;
     path.current = { direction, elapsed: 0, swapped: false };
     setTransitionStage(direction === 1 ? "person-to-computer-before"
-      : direction === -1 ? "computer-to-person-before" : "idle");
+      : direction === -1 ? "computer-to-person-before"
+      : flight.current?.leavingScreen ? "leaving-screen" : "idle");
     invalidate();
   }, [camera, focus, invalidate, setTransitionStage, viewMode]);
 
@@ -79,7 +108,7 @@ export default function CameraRig() {
       event.preventDefault();
       const now = performance.now();
       if ((!event.deltaMode && Math.abs(event.deltaY) < 8) || now - lastWheel < WHEEL_COOLDOWN) return;
-      const next = GUIDED_FOCUSES[GUIDED_FOCUSES.indexOf(state.focus) + Math.sign(event.deltaY)];
+      const next = GUIDED_FOCUSES[GUIDED_FOCUSES.indexOf(navigationFocus(state.focus)) + Math.sign(event.deltaY)];
       if (next) {
         lastWheel = now;
         state.select(next);
@@ -95,15 +124,34 @@ export default function CameraRig() {
     // Fit the desk to the available canvas, including portrait and split views.
     const aspect = size.width / size.height;
     const wide = focus === "overview";
-    const fov = wide ? 2 * THREE.MathUtils.radToDeg(Math.atan(0.385 / Math.min(aspect, 1.36)))
-      : Math.max(45, 2 * THREE.MathUtils.radToDeg(Math.atan(0.345 / aspect)));
+    // Short screens have very little space between the top controls and dock.
+    // Keep the whole instrument visible and center it in the usable area.
+    const project = isProject(focus);
+    const top = project ? Math.max(0, 76 - size.height * .115) : 0;
+    const bottom = project && size.height >= window.innerHeight - 1
+      ? Math.max(0, (size.height <= 590 ? 82 : 111) - size.height * .14) : 0;
+    const usable = Math.max(.6, 1 - (top + bottom) / size.height);
+    const fov = wide ? 2 * THREE.MathUtils.radToDeg(Math.atan(0.557 / Math.min(aspect, 1.36)))
+      : 2 * THREE.MathUtils.radToDeg(Math.atan(Math.max(Math.tan(Math.PI / 8) / usable, (project ? .414 : .345) / aspect)));
     const dt = Math.min(delta, 0.08);
     const alpha = reduceMotion.current.matches ? 1 : 1 - Math.exp(-CAMERA_EASING * dt);
 
     if (viewMode === "guided") {
       const shot = SHOTS[focus];
       const arc = path.current;
-      if (arc.direction && !reduceMotion.current.matches) {
+      const move = flight.current;
+      if (move && !reduceMotion.current.matches) {
+        move.elapsed += dt;
+        const t = THREE.MathUtils.smootherstep(move.elapsed / move.duration, 0, 1);
+        camera.position.lerpVectors(move.from, shot.pos, t);
+        camera.position.y += move.height * Math.sin(t * Math.PI);
+        currentLookAt.current.lerpVectors(move.target, shot.target, t);
+        if (move.leavingScreen && t >= .5) {
+          move.leavingScreen = false;
+          setTransitionStage("idle");
+        }
+        if (t === 1) flight.current = null;
+      } else if (arc.direction && !reduceMotion.current.matches) {
         arc.elapsed += dt;
         const progress = Math.min(arc.elapsed / PERSON_COMPUTER_DURATION, 1);
         const t = arc.direction === 1 ? progress : 1 - progress;
@@ -118,7 +166,8 @@ export default function CameraRig() {
           setTransitionStage("idle");
         }
       } else {
-        if (arc.direction) {
+        if (arc.direction || move) {
+          flight.current = null;
           arc.direction = 0;
           setTransitionStage("idle");
         }
@@ -129,16 +178,23 @@ export default function CameraRig() {
       // Keep the overview aligned with its HTML markers during sidebar resizing.
       const atOverview = wide && camera.position.distanceTo(shot.pos) < 0.01;
       perspective.fov = atOverview ? fov : THREE.MathUtils.lerp(perspective.fov, fov, alpha);
+      const shift = (bottom - top) * .5;
+      verticalShift.current = atOverview ? 0 : THREE.MathUtils.lerp(verticalShift.current, shift, alpha);
       gl.domElement.toggleAttribute("data-returning", wide && !atOverview);
-      if (camera.position.distanceTo(shot.pos) > 0.001 || currentLookAt.current.distanceTo(shot.target) > 0.001
-          || Math.abs(perspective.fov - fov) > 0.01) {
+      if (flight.current || camera.position.distanceTo(shot.pos) > 0.001 || currentLookAt.current.distanceTo(shot.target) > 0.001
+          || Math.abs(verticalShift.current - shift) > .1 || Math.abs(perspective.fov - fov) > 0.01) {
         invalidate();
       } else {
         camera.position.copy(shot.pos);
         currentLookAt.current.copy(shot.target);
         perspective.fov = fov;
+        verticalShift.current = shift;
       }
-      perspective.updateProjectionMatrix();
+      if (verticalShift.current) {
+        perspective.setViewOffset(size.width, size.height, 0, verticalShift.current, size.width, size.height);
+      } else {
+        perspective.clearViewOffset();
+      }
       camera.lookAt(currentLookAt.current);
       return;
     }
@@ -146,14 +202,24 @@ export default function CameraRig() {
     gl.domElement.removeAttribute("data-returning");
     if (!orbit) return;
 
-    const previousTarget = orbit.target.clone();
-    orbit.target.x = THREE.MathUtils.clamp(orbit.target.x, -3.1, 1.35);
-    orbit.target.y = THREE.MathUtils.clamp(orbit.target.y, 0.65, 2.45);
-    orbit.target.z = THREE.MathUtils.clamp(orbit.target.z, -1.8, 0.35);
-
-    if (!orbit.target.equals(previousTarget)) {
-      camera.position.add(orbit.target.clone().sub(previousTarget));
-      orbit.update();
+    // Constrain the pivot and the eye independently. OrbitControls runs before
+    // this frame, so the wall limit also applies during inertial rotation.
+    if (!PAN_AREA.containsPoint(orbit.target)) {
+      const previousTarget = orbit.target.clone();
+      PAN_AREA.clampPoint(orbit.target, orbit.target);
+      camera.position.add(orbit.target).sub(previousTarget);
+    }
+    orbit.minDistance = Math.min(.75, orbit.target.z - ROOM.min.z);
+    // Keep the orbit in the aisle when examining the back of the tool bench.
+    // Otherwise a half turn can put the eye inside the cabinets by the window.
+    if (orbit.target.z > -2.3 && camera.position.z < -3.17
+        && (camera.position.y < 1.76 || focus === "toolrack")) {
+      camera.position.z = -3.17;
+      camera.lookAt(orbit.target);
+    }
+    if (!ROOM.containsPoint(camera.position)) {
+      ROOM.clampPoint(camera.position, camera.position);
+      camera.lookAt(orbit.target);
     }
     currentLookAt.current.copy(orbit.target);
   });
@@ -169,7 +235,7 @@ export default function CameraRig() {
       enableRotate
       enableZoom
       minDistance={0.75}
-      maxDistance={9}
+      maxDistance={10}
       minPolarAngle={0.12}
       maxPolarAngle={Math.PI / 2.02}
       zoomSpeed={1.1}
