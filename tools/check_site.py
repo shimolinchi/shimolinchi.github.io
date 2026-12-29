@@ -42,6 +42,41 @@ def check_download(page):
     expect(page.locator('a[href^="mailto:"]').first).to_be_visible()
 
 
+def check_replay(browser, url):
+    page = browser.new_page(viewport={"width": 1360, "height": 820}, reduced_motion="reduce")
+    sheets = []
+    page.on("request", lambda r: sheets.append(r.url) if "cimi-" in r.url else None)
+    page.goto(url)
+    expect(page.locator(".canvas.is-ready")).to_be_visible(timeout=30000)
+    assert not sheets
+    page.goto(url + "#cimi")
+    check_panel(page, "cimi")
+    page.wait_for_function("performance.getEntriesByType('resource').some(r=>r.name.includes('cimi-monitor'))")
+    assert all("cimi-monitor" in f for f in sheets)
+    page.get_by_role("button", name="查看双指受力回放").click()
+    replay = page.get_by_role("dialog")
+    play = replay.get_by_role("button", name="播放", exact=True)
+    expect(play).to_be_enabled()
+    assert not any("cimi-tracking" in f for f in sheets)
+    seek = replay.get_by_role("slider")
+    seek.fill("17")
+    replay.get_by_role("button", name="手部全景").click()
+    expect(play).to_be_enabled()
+    expect(seek).to_have_value("17")
+    page.keyboard.press("ArrowRight")
+    expect(seek).to_have_value("18")
+    replay.get_by_role("button", name="下一帧").click()
+    expect(replay.get_by_role("button", name="重新播放")).to_be_enabled()
+    for width, height in [(390, 844), (320, 568), (568, 320), (812, 375)]:
+        page.set_viewport_size({"width": width, "height": height})
+        assert replay.evaluate("d => d.scrollWidth <= d.clientWidth && d.scrollHeight <= d.clientHeight")
+    page.keyboard.press("Escape")
+    expect(replay).to_have_count(0)
+    expect(page.locator(".is-rail")).to_be_visible()
+    check_panel(page, "cimi")
+    page.close()
+
+
 def check_desktop(browser, url):
     page = browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce", color_scheme="light")
     errors = []
@@ -126,6 +161,7 @@ def run(url):
         browser = pw.chromium.launch(channel="chrome")
         print("Chrome", browser.version)
         check_desktop(browser, url)
+        check_replay(browser, url)
         check_touch(browser, url)
         page = browser.new_page(java_script_enabled=False)
         page.goto(url)

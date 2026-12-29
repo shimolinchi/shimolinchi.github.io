@@ -2,75 +2,72 @@ import { drawing } from "./lab/drawing";
 import { STUDIO } from "./lab/studio";
 import { StudioLoader } from "./lab/assemble";
 import { useLoader } from "@react-three/fiber";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import Hotspot from "./Hotspot";
 import Desk from "./Desk";
 import ToolCabinet from "./ToolCabinet";
 import { Display, sign } from "./Display";
-import { isProject, type Project } from "./store";
+import { useStore, isProject, type Project } from "./store";
 
 const SKY = "/models/v3/shenzhen.webp";
 
-function instrumentPanel() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 768;
-  canvas.height = 400;
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#101e34";
-  ctx.fillRect(0, 0, 768, 400);
-  ctx.fillStyle = "#e2f6ff";
-  ctx.font = "600 36px system-ui";
-  ctx.fillText("Contact force", 36, 60);
-  ctx.font = "18px monospace";
-  ctx.fillStyle = "#7bb5d9";
-  ctx.fillText("CONTACT   /   CONCEPT", 502, 54);
-  ctx.strokeStyle = "#26415d";
-  for (let i = 0; i < 18; i++) {
-    ctx.beginPath();
-    ctx.moveTo(368 + 21 * i, 99);
-    ctx.lineTo(368 + 21 * i, 354);
-    ctx.stroke();
-  }
-  for (let i = 0; i < 13; i++) {
-    ctx.beginPath();
-    ctx.moveTo(368, 99 + i * 21);
-    ctx.lineTo(725, 99 + i * 21);
-    ctx.stroke();
-  }
-  for (let j = -6; j <= 6; j++)
-    for (let i = -7; i <= 7; i++) {
-      const strength = Math.exp(-(0.066 * i * i + 0.12 * j * j));
-      ctx.fillStyle = `hsl(${208 - strength * 190}, 90%, ${23 + strength * 43}%)`;
-      ctx.beginPath();
-      ctx.arc(184 + i * 19, 226 + j * 19, 6.8, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  ["#46dbff", "#ffa850", "#7496fa"].forEach((color, i) => {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    for (let u = 0; u <= 357; u++) {
-      const v = Math.exp(-(((u - 153 - i * 34) / 67) ** 2));
-      ctx.lineTo(368 + u, 316 - i * 12 - (188 - i * 46) * v - 9 * Math.sin(0.061 * u + i));
-    }
-    ctx.stroke();
-  });
-  const t = new THREE.CanvasTexture(canvas);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+const MONITOR = new URL("./lab/media/cimi-monitor.webp", import.meta.url).href;
+
+function ReplayMonitor() {
+  const inView = useStore(
+    (s) => s.viewMode === "free" || ["cimi", "rear", "person", "toolrack"].includes(s.focus),
+  );
+  const [requested, setRequested] = useState(inView);
+  const [screen, setScreen] = useState<THREE.Texture | null>(null);
+
+  // Keep the first visit to the front of the room free of replay downloads.
+  useEffect(() => {
+    if (inView) setRequested(true);
+  }, [inView]);
+  useEffect(() => {
+    if (!requested) return;
+    let active = true;
+    const texture = new THREE.TextureLoader().load(MONITOR, (image) => {
+      if (!active) return;
+      image.colorSpace = THREE.SRGBColorSpace;
+      image.anisotropy = 4;
+      setScreen(image);
+    });
+    return () => {
+      active = false;
+      texture.dispose();
+    };
+  }, [requested]);
+
+  return (
+    <mesh
+      position={[1.227, 2.695, 5.837]}
+      rotation={[0, Math.PI, 0]}
+      onClick={(event) => {
+        if (event.button !== 0 || event.delta > 5) return;
+        event.stopPropagation();
+        const state = useStore.getState();
+        if (state.focus !== "cimi") state.select("cimi", "object");
+        state.setReplayOpen(true);
+      }}
+    >
+      <planeGeometry args={[1.72, 1.12]} />
+      <meshBasicMaterial
+        key={screen?.uuid ?? "off"}
+        map={screen}
+        color={screen ? "#fff" : "#171b21"}
+        toneMapped={false}
+      />
+    </mesh>
+  );
 }
 
 function StationLabel({ id }: { id: Project }) {
   if (id !== "cimi") return null;
   return (
     <>
-      <Display
-        draw={instrumentPanel}
-        position={[1.139, 2.92, 5.87]}
-        rotation={[0, Math.PI, 0]}
-        size={[1.53, 0.79]}
-      />
+      <ReplayMonitor />
       <Display
         draw={sign("LEAP Hand", "", true)}
         position={[3.626, 1.62, 5.113]}

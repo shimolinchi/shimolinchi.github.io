@@ -36,6 +36,8 @@ interface State {
   hovered: HotspotId | null;
   viewMode: ViewMode;
   panelMode: PanelMode;
+  replayOpen: boolean;
+  setReplayOpen: (open: boolean) => void;
   guidedTransitionStage: GuidedTransitionStage;
   select: (focus: Destination, source?: "navigation" | "object" | "history") => void;
   setHovered: (focus: HotspotId | null) => void;
@@ -49,6 +51,8 @@ export const useStore = create<State>((set) => ({
   hovered: null,
   viewMode: "guided",
   panelMode: "rail",
+  replayOpen: false,
+  setReplayOpen: (replayOpen) => set({ replayOpen, hovered: null }),
   guidedTransitionStage: "idle",
   // A project is an explicit request for a camera shot, even from the reader or free view.
   select: (focus, source = "navigation") => {
@@ -58,6 +62,7 @@ export const useStore = create<State>((set) => ({
     }
     set((state) => ({
       focus,
+      replayOpen: false,
       viewMode: source === "object" && !isProject(focus) ? state.viewMode : "guided",
       hovered: null,
       panelMode: state.panelMode === "collapsed" &&

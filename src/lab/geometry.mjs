@@ -1,3 +1,4 @@
+import { photonStation } from "./photon.mjs";
 import { xArmLink } from "./xarm.mjs";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -82,9 +83,6 @@ export function geometry(robots) {
       [0, 0, 0],
       name,
     );
-  }
-  function wire(points, r, c) {
-    add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map((a) => V(...a))), 12, r, 6), c);
   }
   function grid(nx, ny, surface, c, name = group) {
     const p = [],
@@ -385,57 +383,7 @@ export function geometry(robots) {
       tube([-1.493 + i * 0.23, 1.575, 0.512], [-1.493 + i * 0.23, 1.593, 0.512], 0.069, "#dfb76c", 0.069, 24);
     for (let i = 0; i < 3; i++)
       box(-0.51 + i * 0.225, 1.615, 0.512, 0.081, 0.081, 0.081, [blue, white, amber][i], 0.01);
-    // The force display and test probe occupy the other end of this same table.
-    box(1.121, 1.594, -0.599, 0.594, 0.084, 0.278, grey, 0.021);
-    box(1.121, 2.16, -0.599, 0.095, 1.055, 0.066, silver, 0.014);
-    frame([-2.004, 0, 3.965], [0, 0, 0], 1, () => {
-      const fx = 3.13,
-        fz = -3.85;
-      shade(fx, 1.55, fz, 1.45, 1.04);
-      box(fx, 1.607, fz, 1.23, 0.12, 0.88, silver, 0.026);
-      box(fx, 1.681, fz, 1.17, 0.039, 0.83, black, 0.009);
-      box(fx - 0.295, 1.99, fz - 0.24, 0.108, 0.61, 0.112, silver, 0.012);
-      box(fx - 0.295, 2.302, fz - 0.212, 0.191, 0.225, 0.181, grey, 0.018);
-      box(fx - 0.181, 2.346, fz - 0.03, 0.398, 0.104, 0.49, white, 0.022);
-      tube([fx, 2.15, fz + 0.084], [fx, 2.36, fz + 0.084], 0.106, black, 0.099, 18);
-      tube([fx, 2.022, fz + 0.084], [fx, 2.178, fz + 0.084], 0.065, silver);
-      tube([fx, 1.927, fz + 0.084], [fx, 2.023, fz + 0.084], 0.082, white, 0.065);
-      ball(fx, 1.923, fz + 0.084, 0.068, grey, [1, 0.7, 1]);
-      box(fx, 1.72, fz + 0.08, 0.53, 0.043, 0.445, stone, 0.01);
-      for (let i = -4; i <= 4; i++)
-        for (let j = -3; j <= 3; j++) {
-          const a = i * i + j * j;
-          box(
-            fx + i * 0.052,
-            1.747,
-            fz + 0.08 + j * 0.052,
-            0.045,
-            0.012,
-            0.045,
-            a <= 1 ? amber : a <= 4 ? mint : a <= 9 ? blue : grey,
-          );
-        }
-      wire(
-        [
-          [fx, 2.38, fz + 0.08],
-          [fx - 0.03, 2.625, fz - 0.084],
-          [fx - 0.368, 2.59, fz - 0.26],
-          [fx - 0.397, 2.18, fz - 0.28],
-          [fx - 0.46, 1.71, fz - 0.27],
-        ],
-        0.014,
-        ink,
-      );
-      box(3.125, 2.92, -4.525, 1.65, 0.891, 0.12, black, 0.046);
-      box(3.125, 2.92, -4.446, 1.55, 0.806, 0.043, ink, 0.02);
-
-      tube([fx, 1.928, fz + 0.084], [fx, 1.795, fz + 0.084], 0.048, grey, 0.054, 16);
-      ball(fx, 1.797, fz + 0.084, 0.055, ink, [1, 0.69, 1]);
-      for (let i = 0; i < 11; i++) {
-        const a = (i * pi) / 5.5;
-        ball(fx + 0.36 + 0.025 * Math.cos(a), 1.69, fz + 0.328 + 0.025 * Math.sin(a), 0.005, stone);
-      }
-    });
+    photonStation({frame,add,tube,box,shade});
   });
   // Open worktop beside the window. The wrist rotates with the actual flange.
   group = "deform";

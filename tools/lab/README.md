@@ -37,3 +37,11 @@ npm run --prefix tools/lab build
 后区使用 [CIMI 发布仓库](https://github.com/ariszxxu/CIMI/tree/b0d678f40ead973098d0296bc564409c3802f129) 的右手 LEAP、左手 Wuji 和各自的 FingerEye 指尖装配。保留仓库的相对路径，用 Python 运行 `python3 tools/lab/cimi.py /path/to/CIMI`，生成 `assets/cimi-profiles.json`，然后重新烘焙。接触面按 CAD 平面和薄片尺寸拟合，指尖根部相机参考[论文补充材料第 I-A 节](https://nus-lins-lab.github.io/CIMIWeb/supplement.pdf)，墙上工程图取自两只手的投影。手的展示姿态和力曲线均为示意。前区的 ZIP 仍独立使用原来的右手。
 
 全景入口为 `#overview`，后区为 `#rear`。旧版 `#force` 和 `#cimi` 链接都指向后区同一个实验位。
+
+## 双指受力回放
+
+后区的测力指套由 `src/lab/photon.mjs` 按 Photon 示教指套外形拟合。青色对应食指，橙褐色对应拇指。定位方块、指套和接触垫为展示模型。
+
+屏幕和回放素材在 `src/lab/media`。两份 WebP 帧图来自工作台同一段位姿还原预览，分别展示双指和包含手背的全景。每份图按行排列 5 列、4 行，每帧 768 × 424。相对时间随帧存于 `src/ContactReplay.tsx`。更换回放时须同步更新两个视角、时间表和屏幕封面，保持两组图同帧对齐。
+
+预览中的橙色箭头表示法向力 Fz，紫色箭头表示平面内力矩 Mxy。箭头采用显示缩放，不能直接读出物理量。网页只播放渲染画面，不连接设备。不要在前端资源中包含实验标识、主机信息、原始传感记录或工作台源码。

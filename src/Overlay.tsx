@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type MouseEvent } from "react";
 import {
-  ChevronLeft, ChevronRight, Scan, ArrowUpRight, BookOpen, Box, Rotate3D, Cpu,
+  ChevronLeft, ChevronRight, CirclePlay, Scan, ArrowUpRight, BookOpen, Box, Rotate3D, Cpu,
   Download, FileText, Github, Mail, GraduationCap, Maximize2, Minimize2, Monitor, Mouse,
   PanelRightClose, PanelRightOpen, Shapes, Trophy, UserRound, Wrench,
 } from "lucide-react";
@@ -8,6 +8,7 @@ import { LABELS, PANELS, PROFILE } from "./content";
 import { GUIDED_FOCUSES, PROJECTS, isProject, navigationFocus, useStore, type Destination, type Section } from "./store";
 import type useTheme from "./useTheme";
 import ViewModeControls from "./ViewModeControls";
+import ContactReplay from "./ContactReplay";
 
 const icons = {
   overview: Box, person: UserRound, computer: Monitor, notebook: BookOpen, trophy: Trophy, toolrack: Wrench,
@@ -67,6 +68,7 @@ function Navigation() {
 function Resume({ section, staticPreview }: { section: Section; staticPreview: boolean }) {
   const focus = useStore((s) => s.focus);
   const panel = PANELS[section];
+  const setReplayOpen = useStore(s=>s.setReplayOpen);
   const person = section === "person";
   return (
     <div className="resume">
@@ -118,7 +120,12 @@ function Resume({ section, staticPreview }: { section: Section; staticPreview: b
                   </dl>
                 )}
                 {item.description && <p>{item.description}</p>}
-                {item.sceneNote && !staticPreview && <p>{item.sceneNote}</p>}
+                {item.project === "cimi" && (
+                  <button className="replay-link" aria-haspopup="dialog" onClick={() => setReplayOpen(true)}>
+                    <CirclePlay aria-hidden />查看双指受力回放
+                  </button>
+                )}
+                {item.sceneNote && <p>{item.sceneNote}</p>}
                 {item.contribution && <p className="contribution"><strong>我的工作</strong>{item.contribution}</p>}
                 {links.length > 0 && (
                   <div className="entry-links">
@@ -143,6 +150,7 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
   const mode = useStore((s) => s.viewMode);
   const panel = useStore((s) => s.panelMode);
   const setPanel = useStore((s) => s.setPanelMode);
+  const replayOpen = useStore(s=>s.replayOpen);
   const collapsed = panel === "collapsed";
   const fullscreen = panel === "fullscreen";
   const page = navigationFocus(focus);
@@ -186,7 +194,7 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (useStore.getState().replayOpen || event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (event.key === "Escape") {
         setPanel(panel === "rail" ? "collapsed" : "rail");
         return;
@@ -294,6 +302,7 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
           <Resume section={section} staticPreview={staticPreview} />
         </div>
       </article>
+      {replayOpen && <ContactReplay />}
     </>
   );
 }

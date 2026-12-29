@@ -546,3 +546,95 @@ canvas { display: block; touch-action: none; }
 }
 noscript main { max-width: 40rem; padding: 8vw; margin: auto; line-height: 1.7; overflow-wrap: anywhere; }
 noscript p { margin-top: 1em; }
+
+/* Read-only FT playback. Only the selected camera sheet is loaded. */
+.entries .replay-link {
+  position: relative;
+  z-index: 1;
+  margin-top: 12px;
+  gap: 7px;
+  padding: 0 14px;
+  font-size: .875rem;
+  font-weight: 600;
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent-text) 10%, transparent);
+}
+.replay-link:hover { background: color-mix(in srgb, var(--accent-text) 16%, transparent); }
+.ft-replay {
+  color-scheme: dark;
+  width: min(88vw, 832px, (100dvh - 282px) * 1.81);
+  max-width: calc(100vw - 20px);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  color: #f8f9fc;
+  background: #202125;
+  border-radius: 23px;
+  border: 1px solid #ffffff24;
+  box-shadow: 0 16px 72px #02081865;
+  overscroll-behavior: contain;
+}
+.ft-replay::backdrop { background: #08101bb3; backdrop-filter: blur(7px); }
+.ft-inner { padding: 14px 22px 20px; }
+.ft-inner header,.ft-options,.ft-legend,.ft-views,.ft-controls { display:flex; align-items:center; }
+.ft-inner header,.ft-options { justify-content:space-between; gap:10px; }
+.ft-inner h2 { font-size: 1.165rem; line-height: 1.4; }
+.ft-inner h2 span { display:inline-block; color:#ced3dc; font-size: .97rem; font-weight: 500; margin-left: .5rem; }
+.ft-inner button { color: inherit; font-size:.875rem; }
+.ft-inner button:hover { background-color:#ffffff15; }
+.ft-inner button:disabled { opacity:.4; cursor: default; }
+.ft-inner header button { background-color:#ffffff0e; }
+.ft-inner :focus-visible { outline-color: #8cc7ff; }
+.ft-options { flex-wrap:wrap; margin: 12px 0; }
+.ft-views { background:#131519; padding:3px; border-radius:24px; }
+.ft-views button { min-height:36px; padding-inline:14px; color:#c7ccd5; }
+.ft-views [aria-pressed="true"] { background: #42454d; color:#fff; }
+.ft-legend { gap:16px; color:#e3e4eb; font-size: .86rem; }
+.ft-legend span { display:flex; align-items:center; gap:7px; }
+.ft-legend span::before { content:""; width:10px; height:10px; border-radius:50%; background:#ff822b; }
+.ft-legend span:last-child::before { background:#bd76ff; }
+.ft-viewport { display:grid; place-items:center; position:relative; aspect-ratio:768/424; overflow:hidden; background:#19242d; border-radius:12px; }
+.ft-viewport img { position:absolute; left:0; top:0; width:500%; height:400%; max-width:none; pointer-events:none; }
+.ft-viewport span, .ft-inner p { color:#bcc4ce; font-size:.86rem; line-height:1.55; }
+.ft-controls { gap:4px; margin:12px 0 6px; }
+.ft-controls .ft-play { background:#1272d4; }
+.ft-controls .ft-play:hover { background:#2184e9; }
+.ft-controls .ft-rate { font-variant-numeric:tabular-nums; width:52px; }
+.ft-controls .ft-rate[aria-pressed="true"] { color: #88c7ff; }
+.ft-controls input { flex:1; min-width:55px; margin:0 10px; height:34px; accent-color:#58acff; cursor: pointer; }
+.ft-controls output { text-align:right; min-width:125px; font-variant-numeric:tabular-nums; font-size:.875rem; }
+@media (max-width: 650px), (max-height: 560px) {
+  .ft-replay { width: min(96vw, max(360px, (100dvh - 280px)*1.81)); border-radius:18px; }
+  .ft-inner { padding:10px 12px 14px; }
+  .ft-inner h2 { font-size:1rem; }
+  .ft-inner h2 span { font-size:.875rem; margin-left:.3rem; }
+  .ft-options { margin:6px 0 10px; }
+  .ft-legend { font-size:.8rem; }
+  .ft-controls { flex-wrap:wrap; margin: 7px 0 2px; gap:0; }
+  .ft-controls input { order:1; flex-basis:100%; margin: 0 6px; }
+  .ft-controls output { flex:1; font-size:.8rem; min-width:98px; }
+  .ft-controls .ft-rate { width:44px; }
+}
+
+/* Put the view selector beside the plot on landscape phones. */
+@media (min-width: 540px) and (max-height: 580px) {
+  .ft-replay { width:min(96vw, 936px, (100dvh - 92px)*1.81 + 203px); max-height:calc(100dvh - 12px); }
+  .ft-inner {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 167px;
+    grid-template-rows:auto 1fr auto auto;
+    gap:6px 12px;
+    padding:10px 12px;
+  }
+  .ft-inner header { grid-area:1/2; }
+  .ft-inner h2 { font-size:1rem; }
+  .ft-inner h2 span { display:none; }
+  .ft-options { grid-area:2/2; align-content:center; align-items:start; margin:0; }
+  .ft-views button { padding:0 9px; }
+  .ft-legend { flex-wrap:wrap; font-size:.78rem; gap:6px 10px; }
+  .ft-legend span { gap:4px; }
+  .ft-viewport { grid-area:1/1/4/2; align-self:center; width:100%; }
+  .ft-inner p { grid-area:3/2; font-size:.8rem; line-height:1.4; }
+  .ft-controls { grid-area:4/1/5/3; flex-wrap:nowrap; margin:0; }
+  .ft-controls input { order:0; flex:1; margin:0 8px; }
+  .ft-controls output { flex:0 0 auto; min-width:118px; }
+}

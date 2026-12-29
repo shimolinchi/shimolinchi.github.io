@@ -134,7 +134,7 @@ export const PANELS: Record<Section, Panel> = {
         project: "cimi", title: "CIMI / CIMI-Force",
         date: "人手示范迁移与指尖接触",
         description: "我们为人手、LEAP 和 Wuji 设计了接触面形状及相机位置一致的指尖模块，让灵巧手从人手示范中学习拾取硬币和小方块。",
-        sceneNote: "右侧屏幕为 CIMI-Force 的指尖接触力示意图。",
+        sceneNote: "CIMI-Force 同步记录指尖位姿与受力。回放中，青色是食指，橙褐色是拇指。",
         contribution: cimi.contribution,
         links: [...cimi.links, {label: "硬件设计", href: "https://github.com/ariszxxu/CIMI/tree/main/assets/thirdparty/leap_hand/fingereye_mesh"}],
       },
