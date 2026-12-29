@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { gzipSync } from "node:zlib";
+import { gzipSync } from "three/examples/jsm/libs/fflate.module.js";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -25,7 +25,10 @@ function portfolioAssets(): Plugin {
       if (!id.endsWith(".glb?packed")) return;
       const path = id.slice(0, -"?packed".length);
       this.addWatchFile(path);
-      const data = gzipSync(readFileSync(path), { level: 9 }).toString("base64");
+      // Keep hashes identical on macOS and Linux so the Sites snapshot can
+      // serve a missing chunk from a Pages document, or vice versa.
+      const compressed = gzipSync(readFileSync(path), { level: 9, mtime: 0 });
+      const data = Buffer.from(compressed).toString("base64");
       return 'export default "' + data + '"';
     },
     generateBundle() {
