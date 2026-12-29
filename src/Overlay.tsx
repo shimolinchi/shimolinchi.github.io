@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type MouseEvent } from "react";
 import {
-  ChevronLeft, ChevronRight, CirclePlay, Scan, ArrowUpRight, BookOpen, Box, Rotate3D, Cpu,
-  Download, FileText, Github, Mail, GraduationCap, Maximize2, Minimize2, Monitor,
+  ChevronLeft, ChevronRight, CirclePlay, ArrowUpRight, BookOpen, Box, Rotate3D, Cpu,
+  Download, FileText, Github, Mail, GraduationCap, Monitor,
   PanelRightClose, PanelRightOpen, Shapes, Trophy, UserRound, Wrench,
 } from "lucide-react";
 import { LABELS, PROFILE } from "./content";
@@ -89,6 +89,7 @@ function Resume({ section, staticPreview }: { section: Section; staticPreview: b
           const Icon = person ? personalIcons[i] ?? UserRound
             : section === "notebook" ? FileText : section === "computer" ? Cpu : icons[section];
           const links = item.links ?? [];
+          const hasRig = item.project === "cimi" && !staticPreview;
           return (
             <li key={item.title} data-project={item.project}
               className={item.project && projectAt(focus) === item.project ? "selected-project" : undefined}>
@@ -96,15 +97,26 @@ function Resume({ section, staticPreview }: { section: Section; staticPreview: b
                 <Icon aria-hidden />
               </span>
               <div>
-                <h2>{item.project ? (
-                  <a href={`#${item.project}`} className="project-link"
-                    aria-label={staticPreview ? `选择 ${item.title}` : `前往 ${item.title} 实验位`}
-                    aria-keyshortcuts="ArrowLeft ArrowRight"
-                    aria-current={projectAt(focus) === item.project ? "location" : undefined}
-                    onClick={(event) => item.project && follow(event, item.project)}>
-                    {item.title}{!staticPreview && <Scan aria-hidden />}
-                  </a>
-                ) : item.title}</h2>
+                <h2>
+                  {item.project ? (
+                    <a href={`#${item.project}`} className="project-link"
+                      aria-label={staticPreview ? `选择 ${item.title}` : `前往 ${LABELS[item.project]} 实验位`}
+                      aria-keyshortcuts="ArrowLeft ArrowRight"
+                      aria-current={(hasRig ? focus : projectAt(focus)) === item.project ? "location" : undefined}
+                      onClick={(event) => item.project && follow(event, item.project)}>
+                      {hasRig ? LABELS.cimi : item.title}
+                    </a>
+                  ) : item.title}
+                  {hasRig && (
+                    <>
+                      <span aria-hidden="true">/</span>
+                      <a href="#force" className="rig-link" aria-label="前往 CIMI-Force 数采设备"
+                        aria-keyshortcuts="ArrowLeft ArrowRight"
+                        aria-current={focus === "force" ? "location" : undefined}
+                        onClick={(event) => follow(event, "force")}>CIMI-Force</a>
+                    </>
+                  )}
+                </h2>
                 {item.education && (
                   <dl className="education">
                     {item.education.map(({ degree, detail }) => (
@@ -115,19 +127,6 @@ function Resume({ section, staticPreview }: { section: Section; staticPreview: b
                     ))}
                   </dl>
                 )}
-                {item.project === "cimi" && (
-                  <div className="capture-actions">
-                    {!staticPreview && (
-                      <a className="replay-link" href={focus === "force" ? "#cimi" : "#force"}
-                        onClick={(e) => follow(e, focus === "force" ? "cimi" : "force")}>
-                        <Scan aria-hidden />{focus === "force" ? "返回实验台" : "设备近景"}
-                      </a>
-                    )}
-                    <button className="replay-link" aria-haspopup="dialog" onClick={() => setReplayOpen(true)}>
-                      <CirclePlay aria-hidden />采集回放
-                    </button>
-                  </div>
-                )}
                 {links.length > 0 && (
                   <div className="entry-links">
                     {links.map(({ label, href }) => (
@@ -135,6 +134,11 @@ function Resume({ section, staticPreview }: { section: Section; staticPreview: b
                         {label}<ArrowUpRight aria-hidden />
                       </a>
                     ))}
+                    {item.project === "cimi" && (
+                      <button aria-label="采集回放" aria-haspopup="dialog" onClick={() => setReplayOpen(true)}>
+                        回放<CirclePlay aria-hidden />
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -152,7 +156,6 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
   const setPanel = useStore((s) => s.setPanelMode);
   const replayOpen = useStore(s=>s.replayOpen);
   const collapsed = panel === "collapsed";
-  const fullscreen = panel === "fullscreen";
   const page = navigationFocus(focus);
   const section = page === "overview" ? "person" : page;
   const select = useStore((s) => s.select);
@@ -191,7 +194,7 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
     const observer = new ResizeObserver(align);
     observer.observe(container);
     return () => observer.disconnect();
-  }, [focus, activeProject, collapsed, fullscreen, staticPreview]);
+  }, [focus, activeProject, collapsed, staticPreview]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -202,7 +205,7 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
       }
       const target = event.target;
       if (!(target instanceof HTMLElement)) return;
-      if (event.key === " " && target.matches(".dock a, .project-link")) {
+      if (event.key === " " && target.matches(".dock a, .project-link, .rig-link")) {
         event.preventDefault();
         target.click();
         return;
@@ -210,13 +213,15 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       // Limit shortcuts to project controls and the otherwise unfocused scene.
       const step = event.key === "ArrowRight" ? 1 : -1;
-      if (target.matches(".project-link") && scroll.current?.contains(target)) {
+      if (target.matches(".project-link, .rig-link") && scroll.current?.contains(target)) {
         const links = Array.from(scroll.current.querySelectorAll<HTMLAnchorElement>(".project-link"));
-        const index = links.findIndex((link) => link === target);
+        const entry = target.closest("[data-project]");
+        const index = links.findIndex((link) => entry?.contains(link));
+        if (index < 0) return;
         const next = links[(index + step + links.length) % links.length];
         next.focus();
         next.click();
-      } else if (current >= 0 && !fullscreen && (target === document.body || target.closest(".project-tour"))) {
+      } else if (current >= 0 && (target === document.body || target.closest(".project-tour"))) {
         stepProject(step);
       } else return;
       event.preventDefault();
@@ -225,43 +230,37 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
     return () => window.removeEventListener("keydown", handleKey);
   }, [panel, setPanel, current]);
 
-  const themeButton = (
-    <button type="button" className={fullscreen ? "theme-toggle round" : "theme-toggle glass"}
-      aria-label={theme.label} title={theme.label} onClick={theme.toggle}>
-      <span className="theme-symbol" aria-hidden="true" />
-    </button>
-  );
-  const expandLabel = fullscreen ? "退出全屏阅读" : "全屏阅读";
   const toggleLabel = collapsed ? "显示简历" : "收起简历";
   return (
     <>
-      {!fullscreen && (
-        <header className="toolbar">
-          {!staticPreview && page === "overview" && (
-            <button type="button" className="turn-around glass"
-              aria-label={focus === "rear" ? "转到前区" : "转到后区"}
-              onClick={() => select(focus === "rear" ? "overview" : "rear")}>
-              <Rotate3D aria-hidden />
-              <span>{focus === "rear" ? "看前区" : "看后区"}</span>
+      <header className="toolbar">
+        {!staticPreview && page === "overview" && (
+          <button type="button" className="turn-around glass"
+            aria-label={focus === "rear" ? "转到前区" : "转到后区"}
+            onClick={() => select(focus === "rear" ? "overview" : "rear")}>
+            <Rotate3D aria-hidden />
+            <span>{focus === "rear" ? "看前区" : "看后区"}</span>
+          </button>
+        )}
+        {current >= 0 && (
+          <div className="project-tour glass" role="group" data-active={activeProject} aria-label="切换算法项目" aria-keyshortcuts="ArrowLeft ArrowRight">
+            <button aria-label="上一个项目" onClick={() => stepProject(-1)}>
+              <ChevronLeft aria-hidden />
             </button>
-          )}
-          {current >= 0 && (
-            <div className="project-tour glass" role="group" data-active={activeProject} aria-label="切换算法项目" aria-keyshortcuts="ArrowLeft ArrowRight">
-              <button aria-label="上一个项目" onClick={() => stepProject(-1)}>
-                <ChevronLeft aria-hidden />
-              </button>
-              <span aria-live="polite">{focus === "deform" ? <>Deformable<wbr />DexGrasp</> : LABELS[focus]}</span>
-              <button aria-label="下一个项目" onClick={() => stepProject(1)}>
-                <ChevronRight aria-hidden />
-              </button>
-            </div>
-          )}
-          {staticPreview ? (
-            <span role="status" className="scene-message" title="3D 场景暂时不可用，仍可通过导航浏览简历">静态预览</span>
-          ) : <ViewModeControls />}
-          {themeButton}
-        </header>
-      )}
+            <span aria-live="polite">{focus === "deform" ? <>Deformable<wbr />DexGrasp</> : LABELS[focus]}</span>
+            <button aria-label="下一个项目" onClick={() => stepProject(1)}>
+              <ChevronRight aria-hidden />
+            </button>
+          </div>
+        )}
+        {staticPreview ? (
+          <span role="status" className="scene-message" title="3D 场景暂时不可用，仍可通过导航浏览简历">静态预览</span>
+        ) : <ViewModeControls />}
+        <button type="button" className="theme-toggle glass"
+          aria-label={theme.label} title={theme.label} onClick={theme.toggle}>
+          <span className="theme-symbol" aria-hidden="true" />
+        </button>
+      </header>
       <div className="navigation">
         <Navigation />
       </div>
@@ -275,17 +274,9 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
                 <span className="long-label">{section === "person" ? "个人简介" : LABELS[section]}</span>
                 <span className="short-label">{mobileLabels[GUIDED_FOCUSES.indexOf(section)]}</span>
               </div>
-              <a className="round" href={`mailto:${PROFILE.email}`} aria-label="邮件联系王锐" title={PROFILE.email}>
-                <Mail aria-hidden />
-              </a>
               <a className="round download" href={cvURL} onClick={downloadCV} download aria-label="下载中文简历（PDF）" title="下载中文简历（PDF）">
                 <Download aria-hidden />PDF
               </a>
-              {fullscreen && themeButton}
-              <button className="round" aria-label={expandLabel} title={expandLabel}
-                aria-expanded={fullscreen} aria-controls="resume" onClick={() => setPanel(fullscreen ? "rail" : "fullscreen")}>
-                {fullscreen ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
-              </button>
             </>
           )}
           <button ref={toggle} className={collapsed ? "round glass" : "round"}

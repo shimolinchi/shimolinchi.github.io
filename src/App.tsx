@@ -41,7 +41,7 @@ const rear: typeof front = [["cimi", 21.6, 55.1], ["toolrack", 73.2, 49]];
 
 function Markers({ failed }: { failed: boolean }) {
   const anchors = useStore((s) => s.focus === "rear" ? rear : front);
-  const show = useStore((s) => (s.focus === "overview" || (s.focus === "rear" && !failed)) && s.viewMode === "guided" && s.panelMode !== "fullscreen");
+  const show = useStore((s) => (s.focus === "overview" || (s.focus === "rear" && !failed)) && s.viewMode === "guided");
   const hovered = useStore((s) => s.hovered);
   const select = useStore((s) => s.select);
   const setHovered = useStore((s) => s.setHovered);
@@ -81,7 +81,7 @@ export default function App() {
   const hovered = useStore((s) => s.hovered);
   return (
     <main className={`workspace is-${panelMode}`}>
-      <div className="stage" aria-hidden={panelMode === "fullscreen"} style={{cursor: hovered ? "pointer" : "auto"}}>
+      <div className="stage" style={{cursor: hovered ? "pointer" : "auto"}}>
         {initial.window && <link rel="preload" href={sky} as="image" crossOrigin="anonymous" />}
         <img className="poster" src="/workspace.webp" alt="" />
         <SceneBoundary onError={() => setFailed(true)}>

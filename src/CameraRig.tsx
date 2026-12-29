@@ -126,7 +126,7 @@ export default function CameraRig() {
     let lastWheel = -Infinity;
     const onWheel = (event: WheelEvent) => {
       const state = useStore.getState();
-      if (state.viewMode !== "guided" || state.panelMode === "fullscreen" || event.ctrlKey) return;
+      if (state.viewMode !== "guided" || event.ctrlKey) return;
       if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
       event.preventDefault();
       const now = performance.now();

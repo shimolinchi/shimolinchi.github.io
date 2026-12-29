@@ -26,7 +26,7 @@ export function readDestination(): Destination {
 }
 
 export type ViewMode = "guided" | "free";
-export type PanelMode = "rail" | "fullscreen" | "collapsed";
+export type PanelMode = "rail" | "collapsed";
 export type GuidedTransitionStage =
   | "idle"
   | "leaving-screen"
@@ -58,7 +58,7 @@ export const useStore = create<State>((set) => ({
   replayOpen: false,
   setReplayOpen: (replayOpen) => set({ replayOpen, hovered: null }),
   guidedTransitionStage: "idle",
-  // A project is an explicit request for a camera shot, even from the reader or free view.
+  // A project is an explicit request for a camera shot, even from free view.
   select: (focus, source = "navigation") => {
     // Keep Pages at the site root. History traversal must never add an entry.
     if (source !== "history" && readDestination() !== focus) {
@@ -73,7 +73,7 @@ export const useStore = create<State>((set) => ({
         ((projectAt(focus) && projectAt(state.focus)) ||
          (navigationFocus(focus) === "overview" && navigationFocus(state.focus) === "overview"))
         ? "collapsed"
-        : !projectAt(focus) && state.panelMode === "fullscreen" ? "fullscreen" : "rail",
+        : "rail",
     }));
   },
   setHovered: (hovered) => set({ hovered }),

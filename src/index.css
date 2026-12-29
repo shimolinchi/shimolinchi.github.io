@@ -349,14 +349,15 @@ canvas { display: block; touch-action: none; }
 .education dt { font-weight: 600; }
 .education dd { color: var(--label); }
 .entry-links { display: flex; flex-wrap: wrap; column-gap: 18px; }
-.entry-links a { min-height: 38px; font-size: 1rem; }
-.entry-links a svg { width: 1em; height: 1em; }
-.is-fullscreen { --right: 0px; }
-.is-fullscreen .stage { visibility: hidden; }
-.is-fullscreen .panel { inset: 0; width: 100%; border-radius: 0; }
-.is-fullscreen .panel-tools { padding-top: max(12px, env(safe-area-inset-top)); }
-.is-fullscreen #resume { margin-bottom: calc(var(--dock-bottom) + 92px); }
-.is-fullscreen .navigation { z-index: 1; }
+.entry-links :is(a, button) { min-height: 38px; font-size: 1rem; }
+.entry-links button { gap: 4px; color: var(--accent-text); font-weight: 500; }
+.entry-links button:hover { text-decoration: underline; }
+.entry-links svg { width: 1em; height: 1em; }
+[data-project="cimi"] .entry-links { container: resources / inline-size; column-gap: min(3.5%, 12px); }
+@container resources (max-width: 15.5rem) {
+  .entry-links a { justify-content: center; }
+  .entry-links a svg { display: none; }
+}
 
 @media (max-width: 980px) {
   .toolbar { padding: 0 16px; }
@@ -385,7 +386,7 @@ canvas { display: block; touch-action: none; }
   .intro { padding-bottom: 12px; }
   .entries li { gap: 12px; padding-top: 12px; }
   .entries li > div { padding-bottom: 12px; }
-  a, .contact a, .entry-links a { min-height: 44px; }
+  a, .contact a, .entry-links :is(a, button) { min-height: 44px; }
 }
 @media (max-width: 370px), (max-width: 910px) and (orientation: landscape) {
   .view-mode button { padding: 0 6px; }
@@ -402,10 +403,10 @@ canvas { display: block; touch-action: none; }
   .dock svg { width: 18px; height: 18px; }
   .panel-tools { gap: 2px; padding: 6px 6px 6px 12px; }
   .resume { padding: 16px; }
-  .round, .view-mode button, .entry-links a, .contact a { min-width: 44px; min-height: 44px; }
+  .round, .view-mode button, .entry-links :is(a, button), .contact a { min-width: 44px; min-height: 44px; }
 }
 @media (pointer: coarse) {
-  .view-mode button, .round, .entry-links a, .contact a { min-height: 44px; min-width: 44px; }
+  .view-mode button, .round, .entry-links :is(a, button), .contact a { min-height: 44px; min-width: 44px; }
 }
 @media (orientation: landscape) and (max-height: 590px) {
   .workspace { left: env(safe-area-inset-left); right: env(safe-area-inset-right); }
@@ -439,7 +440,6 @@ canvas { display: block; touch-action: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .is-rail .panel { animation: show-panel var(--curve); }
-  .is-fullscreen .resume { animation: show-panel var(--curve); }
   @keyframes show-panel {
     from { opacity: .4; transform: translateY(9px); }
     to { opacity: 1; transform: none; }
@@ -454,23 +454,18 @@ canvas { display: block; touch-action: none; }
 }
 
 /* Project selection links the reading panel to one physical demonstration. */
-.project-link svg { width: 18px; height: 18px; }
 .entries [data-project] { position: relative; isolation: isolate; }
-.project-link {
-  width: 100%;
+[data-project] h2 { gap: 8px; }
+[data-project] h2 a {
   min-height: 44px;
   color: var(--label);
   font: inherit;
-  justify-content: space-between;
-  text-align: left;
-  gap: 8px;
-  overflow-wrap: anywhere;
   border-radius: 6px;
 }
-.project-link svg { color: var(--accent-text); }
+[data-project] h2 a[aria-current], [data-project] h2 a:hover { color: var(--accent-text); }
 .project-link::after { content: ""; position: absolute; inset: 0; }
 .project-link:active { transform: none; }
-[data-project] .entry-links a { position: relative; z-index: 1; }
+.rig-link, [data-project] .entry-links > * { position: relative; z-index: 1; }
 .selected-project::before {
   content: "";
   position: absolute;
@@ -480,7 +475,6 @@ canvas { display: block; touch-action: none; }
   background: color-mix(in srgb, var(--accent-text) 7%, transparent);
 }
 .selected-project .entry-icon { background: var(--accent-fill); color: white; }
-.project-link[aria-current], .project-link:hover { color: var(--accent-text); }
 .project-tour { min-width: 0; display: flex; align-items: center; border-radius: 28px; pointer-events: auto; margin-right: auto; }
 .project-tour span { font-size: .875rem; font-weight: 600; line-height: 1.25; text-align: center; }
 .project-tour button:hover { color: var(--accent-text); }
@@ -550,20 +544,6 @@ noscript main { max-width: 40rem; padding: 8vw; margin: auto; line-height: 1.7; 
 noscript p { margin-top: 1em; }
 
 /* Read-only FT playback. Only the selected camera sheet is loaded. */
-.capture-actions { container-type:inline-size; display:flex; gap:8px; flex-wrap:wrap; margin-block:6px; }
-.entries .replay-link {
-  border-radius:24px;
-  min-height:44px;
-  position: relative;
-  z-index: 1;
-  gap: 6px;
-  padding: 0 12px;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--accent-text);
-  background: color-mix(in srgb, var(--accent-text) 10%, transparent);
-}
-.replay-link:hover { text-decoration:none; background: color-mix(in srgb, var(--accent-text) 16%, transparent); }
 .ft-replay {
   color-scheme: dark;
   width: min(88vw, 832px, (100dvh - 282px) * 1.81);
@@ -640,11 +620,4 @@ noscript p { margin-top: 1em; }
   .ft-controls { grid-area:3/1/4/3; flex-wrap:nowrap; margin:0; }
   .ft-controls input { order:0; flex:1; margin:0 8px; }
   .ft-controls output { flex:0 0 auto; min-width:118px; }
-}
-
-@container (max-width: 17rem) {
-  .entries .replay-link { padding: 0 8px; gap:4px; }
-}
-@container (max-width: 15rem) {
-  .entries .replay-link svg { display:none; }
 }

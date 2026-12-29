@@ -39,7 +39,6 @@ def check_download(page):
     disk_file = DIST / event.value.suggested_filename
     assert disk_file.suffix == ".pdf" and disk_file.read_bytes().startswith(b"%PDF-")
     assert event.value.path().read_bytes() == disk_file.read_bytes()
-    expect(page.locator('a[href^="mailto:"]').first).to_be_visible()
 
 
 def check_loading(browser, url):
@@ -72,13 +71,16 @@ def check_replay(browser, url):
     check_panel(page, "cimi")
     page.wait_for_function("performance.getEntriesByType('resource').some(r=>r.name.includes('cimi-monitor'))")
     assert all("cimi-monitor" in f for f in sheets)
-    page.get_by_role("link", name="设备近景").click()
+    expect(page.locator(".capture-actions, .lucide-scan")).to_have_count(0)
+    expect(page.locator('.project-link[href="#cimi"]')).to_have_attribute("aria-current", "location")
+    page.locator('.rig-link[href="#force"]').click()
     expect(page).to_have_url(url + "#force")
     check_panel(page, "cimi")
     expect(page.locator(".project-tour span")).to_have_text("数采设备")
     page.reload()
     expect(page.locator(".canvas.is-ready")).to_be_visible(timeout=30000)
-    expect(page.get_by_role("link", name="返回实验台")).to_be_visible()
+    expect(page.locator(".rig-link")).to_have_attribute("aria-current", "location")
+    expect(page.get_by_text("返回实验台", exact=True)).to_have_count(0)
     page.get_by_role("button", name="采集回放").click()
     replay = page.get_by_role("dialog")
     play = replay.get_by_role("button", name="播放", exact=True)
@@ -109,8 +111,12 @@ def check_replay(browser, url):
     expect(page.locator(".is-rail")).to_be_visible()
     check_panel(page, "cimi")
     expect(page).to_have_url(url + "#force")
-    page.get_by_role("link", name="返回实验台").click()
+    page.locator('.project-link[href="#cimi"]').click()
     expect(page).to_have_url(url + "#cimi")
+    page.locator(".rig-link").press("Enter")
+    expect(page).to_have_url(url + "#force")
+    page.keyboard.press("ArrowRight")
+    check_panel(page, "agencode")
     page.close()
 
 
@@ -121,6 +127,8 @@ def check_desktop(browser, url):
     page.goto(url)
     expect(page.locator(".canvas.is-ready canvas")).to_be_visible(timeout=30000)
     check_download(page)
+    expect(page.locator('a[href^="mailto:"]')).to_be_visible()
+    expect(page.locator(".panel-tools a, .panel-tools button")).to_have_count(2)
     expect(page.locator(".entries li")).to_have_count(2)
     expect(page.locator(".education dt")).to_have_text(["硕士", "本科"])
     expect(page.locator(".hint")).to_have_count(0)
@@ -187,13 +195,18 @@ def check_touch(browser, url):
         assert name.evaluate("el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().left >= 0"), width
         page.get_by_label("显示简历").tap()
         expect(page.locator(".selected-project .project-link")).to_be_in_viewport()
-        page.get_by_label("全屏阅读", exact=True).tap()
+        expect(page.get_by_label("全屏阅读", exact=True)).to_have_count(0)
         assert page.locator("#resume").evaluate("el => el.scrollWidth <= el.clientWidth")
-        page.get_by_label("退出全屏阅读").tap()
         page.get_by_label("收起简历").tap()
         page.get_by_label("下一个项目").tap()
         check_panel(page, "cimi")
         expect(page.locator("#resume")).to_be_hidden()
+        page.get_by_label("显示简历").tap()
+        page.locator(".rig-link").tap()
+        expect(page).to_have_url(url + "#force")
+        page.locator('.project-link[href="#cimi"]').tap()
+        expect(page).to_have_url(url + "#cimi")
+        page.get_by_label("收起简历").tap()
     page.close()
 
 
@@ -208,6 +221,7 @@ def run(url):
         page = browser.new_page(java_script_enabled=False)
         page.goto(url)
         check_download(page)
+        expect(page.locator('a[href^="mailto:"]')).to_be_visible()
         browser.close()
         fallback = pw.chromium.launch(channel="chrome", args=["--disable-webgl"])
         page = fallback.new_page()
@@ -218,6 +232,8 @@ def run(url):
         page.locator('.dock [href="#notebook"]').click()
         check_panel(page, "notebook")
         check_download(page)
+        page.locator('.dock [href="#overview"]').click()
+        expect(page.locator('.contact a[href^="mailto:"]')).to_be_visible()
         fallback.close()
         print("Navigation, focus, touch, history, download and fallback checks passed.")
 
