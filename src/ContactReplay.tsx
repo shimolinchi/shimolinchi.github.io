@@ -9,8 +9,8 @@ const times = [
 ];
 const last = times.length - 1;
 const views = [
+  { name: "整体视角", src: new URL("./lab/media/cimi-tracking.webp", import.meta.url).href },
   { name: "双指特写", src: new URL("./lab/media/cimi-contact.webp", import.meta.url).href },
-  { name: "手部全景", src: new URL("./lab/media/cimi-tracking.webp", import.meta.url).href },
 ];
 
 export default function ContactReplay() {
@@ -71,7 +71,7 @@ export default function ContactReplay() {
       <div className="ft-inner">
         <header>
           <h2 id="ft-title">
-            CIMI-Force <span>双指受力回放</span>
+            CIMI-Force <span>采集回放</span>
           </h2>
           <button aria-label="关闭回放" onClick={() => setOpen(false)}>
             <X aria-hidden />
@@ -154,7 +154,7 @@ export default function ContactReplay() {
             {(times[index] / 1000).toFixed(2)} s · {index + 1} / {times.length}
           </output>
         </div>
-        <p>实线为已走过的轨迹，虚线为后续轨迹。箭头方向对应受力和力矩，长度仅供比较。</p>
+        <p>本段记录手背与双指位姿。实线为已走过的轨迹，虚线为后续轨迹，箭头表示受力和力矩方向。</p>
       </div>
     </dialog>
   );

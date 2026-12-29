@@ -27,7 +27,10 @@ export default function Hotspot({ id, children }: { id: HotspotId; children: Rea
       onClick={(event) => {
         if (!visible(event)) return;
         event.stopPropagation();
-        if (event.delta <= 5 && event.button === 0) select(id, "object");
+        if (event.delta > 5 || event.button !== 0) return;
+        const { focus, viewMode } = useStore.getState();
+        const returnToBench = id === "force" && focus === id && viewMode === "guided";
+        select(returnToBench ? "cimi" : id, "object");
       }}
     >
       {children}

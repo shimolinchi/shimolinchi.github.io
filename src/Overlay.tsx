@@ -5,7 +5,7 @@ import {
   PanelRightClose, PanelRightOpen, Shapes, Trophy, UserRound, Wrench,
 } from "lucide-react";
 import { LABELS, PANELS, PROFILE } from "./content";
-import { GUIDED_FOCUSES, PROJECTS, isProject, navigationFocus, useStore, type Destination, type Section } from "./store";
+import { GUIDED_FOCUSES, PROJECTS, projectAt, navigationFocus, useStore, type Destination, type Section } from "./store";
 import type useTheme from "./useTheme";
 import ViewModeControls from "./ViewModeControls";
 import ContactReplay from "./ContactReplay";
@@ -94,7 +94,7 @@ function Resume({ section, staticPreview }: { section: Section; staticPreview: b
           const links = item.links ?? [];
           return (
             <li key={item.title} data-project={item.project}
-              className={item.project && focus === item.project ? "selected-project" : undefined}>
+              className={item.project && projectAt(focus) === item.project ? "selected-project" : undefined}>
               <span className={`entry-icon tone-${person ? i : GUIDED_FOCUSES.indexOf(section) - 1}`}>
                 <Icon aria-hidden />
               </span>
@@ -104,7 +104,7 @@ function Resume({ section, staticPreview }: { section: Section; staticPreview: b
                   <a href={`#${item.project}`} className="project-link"
                     aria-label={staticPreview ? `查看 ${item.title} 介绍` : `前往 ${item.title} 实验位`}
                     aria-keyshortcuts="ArrowLeft ArrowRight"
-                    aria-current={focus === item.project ? "location" : undefined}
+                    aria-current={projectAt(focus) === item.project ? "location" : undefined}
                     onClick={(event) => item.project && follow(event, item.project)}>
                     {item.title}{!staticPreview && <Scan aria-hidden />}
                   </a>
@@ -119,12 +119,20 @@ function Resume({ section, staticPreview }: { section: Section; staticPreview: b
                     ))}
                   </dl>
                 )}
-                {item.description && <p>{item.description}</p>}
                 {item.project === "cimi" && (
-                  <button className="replay-link" aria-haspopup="dialog" onClick={() => setReplayOpen(true)}>
-                    <CirclePlay aria-hidden />查看双指受力回放
-                  </button>
+                  <div className="capture-actions">
+                    {!staticPreview && (
+                      <a className="replay-link" href={focus === "force" ? "#cimi" : "#force"}
+                        onClick={(e) => follow(e, focus === "force" ? "cimi" : "force")}>
+                        <Scan aria-hidden />{focus === "force" ? "返回实验台" : "设备近景"}
+                      </a>
+                    )}
+                    <button className="replay-link" aria-haspopup="dialog" onClick={() => setReplayOpen(true)}>
+                      <CirclePlay aria-hidden />采集回放
+                    </button>
+                  </div>
                 )}
+                {item.description && <p>{item.description}</p>}
                 {item.sceneNote && <p>{item.sceneNote}</p>}
                 {item.contribution && <p className="contribution"><strong>我的工作</strong>{item.contribution}</p>}
                 {links.length > 0 && (
@@ -156,7 +164,8 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
   const page = navigationFocus(focus);
   const section = page === "overview" ? "person" : page;
   const select = useStore((s) => s.select);
-  const current = isProject(focus) ? PROJECTS.indexOf(focus) : -1;
+  const activeProject = projectAt(focus);
+  const current = activeProject ? PROJECTS.indexOf(activeProject) : -1;
   const stepProject = (step: number) => select(PROJECTS[(current + step + PROJECTS.length) % PROJECTS.length]);
   const Icon = icons[section];
   const toggle = useRef<HTMLButtonElement>(null);
@@ -175,7 +184,7 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
   useLayoutEffect(() => {
     const container = scroll.current;
     if (!container || collapsed) return;
-    if (!isProject(focus) && previousFocus.current === focus) return;
+    if (!activeProject && previousFocus.current === focus) return;
     previousFocus.current = focus;
     const active = container.querySelector<HTMLElement>(".selected-project");
     if (!active) {
@@ -190,7 +199,7 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
     const observer = new ResizeObserver(align);
     observer.observe(container);
     return () => observer.disconnect();
-  }, [focus, collapsed, fullscreen, staticPreview]);
+  }, [focus, activeProject, collapsed, fullscreen, staticPreview]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -245,7 +254,7 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
             </button>
           )}
           {current >= 0 && (
-            <div className="project-tour glass" role="group" data-active={focus} aria-label="切换算法项目" aria-keyshortcuts="ArrowLeft ArrowRight">
+            <div className="project-tour glass" role="group" data-active={activeProject} aria-label="切换算法项目" aria-keyshortcuts="ArrowLeft ArrowRight">
               <button aria-label="上一个项目" onClick={() => stepProject(-1)}>
                 <ChevronLeft aria-hidden />
               </button>

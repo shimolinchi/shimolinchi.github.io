@@ -548,18 +548,20 @@ noscript main { max-width: 40rem; padding: 8vw; margin: auto; line-height: 1.7; 
 noscript p { margin-top: 1em; }
 
 /* Read-only FT playback. Only the selected camera sheet is loaded. */
+.capture-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
 .entries .replay-link {
+  border-radius:24px;
+  min-height:44px;
   position: relative;
   z-index: 1;
-  margin-top: 12px;
-  gap: 7px;
-  padding: 0 14px;
+  gap: 6px;
+  padding: 0 12px;
   font-size: .875rem;
   font-weight: 600;
   color: var(--accent-text);
   background: color-mix(in srgb, var(--accent-text) 10%, transparent);
 }
-.replay-link:hover { background: color-mix(in srgb, var(--accent-text) 16%, transparent); }
+.replay-link:hover { text-decoration:none; background: color-mix(in srgb, var(--accent-text) 16%, transparent); }
 .ft-replay {
   color-scheme: dark;
   width: min(88vw, 832px, (100dvh - 282px) * 1.81);
@@ -637,4 +639,8 @@ noscript p { margin-top: 1em; }
   .ft-controls { grid-area:4/1/5/3; flex-wrap:nowrap; margin:0; }
   .ft-controls input { order:0; flex:1; margin:0 8px; }
   .ft-controls output { flex:0 0 auto; min-width:118px; }
+}
+
+@media (max-width: 390px), (max-width: 735px) and (orientation: landscape) {
+  .entries .replay-link { padding: 0 9px; gap:4px; font-size:.82rem; }
 }

@@ -10,7 +10,7 @@ export const PROFILE = {
 };
 
 export const LABELS: Record<Destination, string> = {
-  rear: "实验室后区", agencode: "AGenCode", cimi: "CIMI", zip: "ZIP", deform: "DeformableDexGrasp",
+  force: "数采设备", rear: "实验室后区", agencode: "AGenCode", cimi: "CIMI", zip: "ZIP", deform: "DeformableDexGrasp",
   overview: "全景", person: "关于我", computer: "算法项目",
   notebook: "论文专利", trophy: "获奖经历", toolrack: "结构项目",
 };
@@ -134,7 +134,7 @@ export const PANELS: Record<Section, Panel> = {
         project: "cimi", title: "CIMI / CIMI-Force",
         date: "人手示范迁移与指尖接触",
         description: "我们为人手、LEAP 和 Wuji 设计了接触面形状及相机位置一致的指尖模块，让灵巧手从人手示范中学习拾取硬币和小方块。",
-        sceneNote: "CIMI-Force 同步记录指尖位姿与受力。回放中，青色是食指，橙褐色是拇指。",
+        sceneNote: "CIMI-Force 数采设备由手背相机支架、定位方块和四个指端测力模块组成。回放展示手背、食指和拇指的运动及双指受力。",
         contribution: cimi.contribution,
         links: [...cimi.links, {label: "硬件设计", href: "https://github.com/ariszxxu/CIMI/tree/main/assets/thirdparty/leap_hand/fingereye_mesh"}],
       },

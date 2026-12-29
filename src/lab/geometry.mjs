@@ -383,7 +383,7 @@ export function geometry(robots) {
       tube([-1.493 + i * 0.23, 1.575, 0.512], [-1.493 + i * 0.23, 1.593, 0.512], 0.069, "#dfb76c", 0.069, 24);
     for (let i = 0; i < 3; i++)
       box(-0.51 + i * 0.225, 1.615, 0.512, 0.081, 0.081, 0.081, [blue, white, amber][i], 0.01);
-    photonStation({frame,add,tube,box,shade});
+    photonStation({frame,add,tube,box,shade,selectGroup: name => {group=name;}});
   });
   // Open worktop beside the window. The wrist rotates with the actual flange.
   group = "deform";

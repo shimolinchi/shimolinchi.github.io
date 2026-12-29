@@ -5,19 +5,23 @@ export type Focus = (typeof GUIDED_FOCUSES)[number];
 export type Section = Exclude<Focus, "overview">;
 export const PROJECTS = ["cimi", "agencode", "zip", "deform"] as const;
 export type Project = (typeof PROJECTS)[number];
-export type Destination = Focus | Project | "rear";
-export type HotspotId = Section | Project;
+export type Destination = Focus | Project | "rear" | "force";
+export type HotspotId = Section | Project | "force";
 export function isProject(id: string): id is Project {
   return PROJECTS.some((project) => id === project);
 }
+// Treat the capture rig as a detail view of the CIMI project.
+export function projectAt(id: Destination): Project | undefined {
+  if (id === "force") return "cimi";
+  return isProject(id) ? id : undefined;
+}
 export function navigationFocus(id: Destination): Focus {
   if (id === "rear") return "overview";
-  return isProject(id) ? "computer" : id;
+  return id === "force" || isProject(id) ? "computer" : id;
 }
 export function readDestination(): Destination {
   const id = window.location.hash.slice(1);
-  if (id === "force") return "cimi"; // Previously shared links.
-  if (id === "rear") return id;
+  if (id === "rear" || id === "force") return id;
   return GUIDED_FOCUSES.find((focus) => focus === id) ?? PROJECTS.find((project) => project === id) ?? "overview";
 }
 
@@ -63,13 +67,13 @@ export const useStore = create<State>((set) => ({
     set((state) => ({
       focus,
       replayOpen: false,
-      viewMode: source === "object" && !isProject(focus) ? state.viewMode : "guided",
+      viewMode: source === "object" && !projectAt(focus) ? state.viewMode : "guided",
       hovered: null,
       panelMode: state.panelMode === "collapsed" &&
-        ((isProject(focus) && isProject(state.focus)) ||
+        ((projectAt(focus) && projectAt(state.focus)) ||
          (navigationFocus(focus) === "overview" && navigationFocus(state.focus) === "overview"))
         ? "collapsed"
-        : !isProject(focus) && state.panelMode === "fullscreen" ? "fullscreen" : "rail",
+        : !projectAt(focus) && state.panelMode === "fullscreen" ? "fullscreen" : "rail",
     }));
   },
   setHovered: (hovered) => set({ hovered }),

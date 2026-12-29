@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import { SHOTS } from "./shots";
-import { GUIDED_FOCUSES, navigationFocus, isProject, useStore, type Destination } from "./store";
+import { GUIDED_FOCUSES, navigationFocus, projectAt, useStore, type Destination } from "./store";
 
 const CAMERA_EASING = 7;
 const PERSON_COMPUTER_DURATION = 1.55;
@@ -94,7 +94,7 @@ export default function CameraRig() {
       const distance = camera.position.distanceTo(SHOTS[focus].pos);
       const screenShot = focus === "computer" || focus === "agencode";
       const nearScreen = camera.position.distanceTo(COMPUTER_POSITION) < .95;
-      const visit = isProject(focus) || isProject(previous.current) || focus === "rear" || previous.current === "rear" || focus === "toolrack" || previous.current === "toolrack";
+      const visit = projectAt(focus) || projectAt(previous.current) || focus === "rear" || previous.current === "rear" || focus === "toolrack" || previous.current === "toolrack";
       if (distance > .05 && (visit || nearScreen || focus === "person" || previous.current === "person")) {
         // A new destination may be requested at the peak of an unfinished move.
         const clearance = ROOM.max.y - Math.max(camera.position.y, SHOTS[focus].pos.y);
@@ -106,7 +106,7 @@ export default function CameraRig() {
           turn: Math.abs(turn) > Math.PI / 2 ? turn : 0,
           from: camera.position.clone(), target: currentLookAt.current.clone(), elapsed: 0,
           leavingScreen: nearScreen && !screenShot,
-          height: Math.min(1.8, distance * .47, clearance),
+          height: projectAt(focus) === "cimi" && projectAt(previous.current) === "cimi" ? 0 : Math.min(1.8, distance * .47, clearance),
           duration: THREE.MathUtils.clamp(.44 + distance * .075, .5, 1.2),
         };
       }
@@ -149,7 +149,7 @@ export default function CameraRig() {
     const wide = focus === "overview" || focus === "rear";
     // Short screens have very little space between the top controls and dock.
     // Keep the whole instrument visible and center it in the usable area.
-    const project = isProject(focus);
+    const project = projectAt(focus);
     const top = project ? Math.max(0, 76 - size.height * .115) : 0;
     const bottom = project && size.height >= window.innerHeight - 1
       ? Math.max(0, (size.height <= 590 ? 82 : 111) - size.height * .14) : 0;

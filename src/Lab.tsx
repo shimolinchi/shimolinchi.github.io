@@ -14,7 +14,8 @@ const SKY = "/models/v3/shenzhen.webp";
 
 const MONITOR = new URL("./lab/media/cimi-monitor.webp", import.meta.url).href;
 
-function ReplayMonitor() {
+function ReplayMonitor({ housing }: { housing: THREE.Mesh }) {
+  const hide = useStore((s) => s.focus === "force" && s.viewMode === "guided");
   const inView = useStore(
     (s) => s.viewMode === "free" || ["cimi", "rear", "person", "toolrack"].includes(s.focus),
   );
@@ -40,26 +41,30 @@ function ReplayMonitor() {
     };
   }, [requested]);
 
+  if (hide) return null;
   return (
-    <mesh
-      position={[1.227, 2.695, 5.837]}
-      rotation={[0, Math.PI, 0]}
-      onClick={(event) => {
-        if (event.button !== 0 || event.delta > 5) return;
-        event.stopPropagation();
-        const state = useStore.getState();
-        if (state.focus !== "cimi") state.select("cimi", "object");
-        state.setReplayOpen(true);
-      }}
-    >
-      <planeGeometry args={[1.72, 1.12]} />
-      <meshBasicMaterial
-        key={screen?.uuid ?? "off"}
-        map={screen}
-        color={screen ? "#fff" : "#171b21"}
-        toneMapped={false}
-      />
-    </mesh>
+    <Hotspot id="cimi">
+      <primitive object={housing} />
+      <mesh
+        position={[1.219, 3.502, 5.937]}
+        rotation={[0, Math.PI, 0]}
+        onClick={(event) => {
+          if (event.button !== 0 || event.delta > 5) return;
+          event.stopPropagation();
+          const state = useStore.getState();
+          if (state.focus !== "cimi" && state.focus !== "force") state.select("cimi", "object");
+          state.setReplayOpen(true);
+        }}
+      >
+        <planeGeometry args={[1.656, 1.078]} />
+        <meshBasicMaterial
+          key={screen?.uuid ?? "off"}
+          map={screen}
+          color={screen ? "#fff" : "#171b21"}
+          toneMapped={false}
+        />
+      </mesh>
+    </Hotspot>
   );
 }
 
@@ -67,7 +72,6 @@ function StationLabel({ id }: { id: Project }) {
   if (id !== "cimi") return null;
   return (
     <>
-      <ReplayMonitor />
       <Display
         draw={sign("LEAP Hand", "", true)}
         position={[3.626, 1.62, 5.113]}
@@ -93,8 +97,9 @@ export default function Lab({ dark }: { dark: boolean }) {
       data.map((mesh) => {
         const id = mesh.name;
         const project: Project | null = isProject(id) ? id : null;
-        mesh.castShadow = !!project || id === "Leaves";
-        mesh.receiveShadow = !!project || id === "Shell";
+        const equipment = !!project || id === "force" || id === "captureScreen";
+        mesh.castShadow = equipment || id === "Leaves";
+        mesh.receiveShadow = equipment || id === "Shell";
         return { mesh, project };
       }),
     [data],
@@ -117,6 +122,12 @@ export default function Lab({ dark }: { dark: boolean }) {
           <ToolCabinet key={mesh.name} model={mesh} />
         ) : mesh.name === "Desk" ? (
           <Desk key={mesh.name} model={mesh} />
+        ) : mesh.name === "captureScreen" ? (
+          <ReplayMonitor key="captureScreen" housing={mesh} />
+        ) : mesh.name === "force" ? (
+          <Hotspot key="force" id="force">
+            <primitive object={mesh} />
+          </Hotspot>
         ) : project ? (
           <Hotspot key={project} id={project}>
             <primitive object={mesh} />
