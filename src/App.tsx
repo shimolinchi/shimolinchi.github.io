@@ -48,7 +48,18 @@ function Markers() {
           style={{ left: x + "%", top: y + "%" }} aria-label={`查看${LABELS[id]}`}
           onPointerEnter={(e) => { if (e.pointerType === "mouse") setHovered(id); }}
           onPointerLeave={() => setHovered(null)}
-          onClick={() => select(id, "object")}>
+          onClick={(event) => {
+            select(id, "object");
+            if (event.detail === 0) {
+              // The activated marker unmounts. Follow it into the newly opened panel.
+              requestAnimationFrame(() => {
+                if (document.activeElement === document.body) {
+                  document.querySelector<HTMLElement>(isProject(id) ? ".selected-project .project-link" : "#resume")
+                    ?.focus({ preventScroll: true });
+                }
+              });
+            }
+          }}>
           <Plus aria-hidden />
           <span>{LABELS[id]}</span>
         </button>

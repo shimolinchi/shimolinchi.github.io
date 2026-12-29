@@ -1,11 +1,11 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, type MouseEvent } from "react";
 import {
   ChevronLeft, ChevronRight, Scan, ArrowUpRight, BookOpen, Box, BriefcaseBusiness, CodeXml, Cpu,
-  FileText, Github, GraduationCap, Maximize2, Minimize2, Monitor, Mouse,
+  Download, FileText, Github, Mail, GraduationCap, Maximize2, Minimize2, Monitor, Mouse,
   PanelRightClose, PanelRightOpen, Shapes, Trophy, UserRound, Wrench,
 } from "lucide-react";
 import { LABELS, PANELS, PROFILE } from "./content";
-import { GUIDED_FOCUSES, PROJECTS, isProject, navigationFocus, useStore, type Section } from "./store";
+import { GUIDED_FOCUSES, PROJECTS, isProject, navigationFocus, useStore, type Destination, type Section } from "./store";
 import type useTheme from "./useTheme";
 import ViewModeControls from "./ViewModeControls";
 
@@ -15,22 +15,29 @@ const icons = {
 const personalIcons = [GraduationCap, Shapes, BookOpen, CodeXml, BriefcaseBusiness];
 const mobileLabels = ["全景", "简介", "算法", "论文", "获奖", "结构"];
 
+// Native fragment links support copying the URL and opening a new tab.
+// A normal click also reselects the current shot when leaving free view.
+function follow(event: MouseEvent<HTMLAnchorElement>, id: Destination) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  useStore.getState().select(id);
+}
+
 function Navigation() {
   const focus = useStore((s) => s.focus);
-  const select = useStore((s) => s.select);
   const hovered = useStore((s) => s.hovered);
   return (
     <nav className="dock glass" aria-label="工作空间导航">
       {GUIDED_FOCUSES.map((id, i) => {
         const Icon = icons[id];
         return (
-          <button key={id} aria-current={navigationFocus(focus) === id ? "true" : undefined}
+          <a key={id} href={`#${id}`} aria-current={navigationFocus(focus) === id ? "true" : undefined}
             aria-label={LABELS[id]} className={hovered && navigationFocus(hovered) === id ? "highlight" : undefined}
-            onClick={() => select(id)}>
+            onClick={(event) => follow(event, id)}>
             <Icon aria-hidden />
             <span className="long-label">{LABELS[id]}</span>
             <span className="short-label">{mobileLabels[i]}</span>
-          </button>
+          </a>
         );
       })}
     </nav>
@@ -39,28 +46,30 @@ function Navigation() {
 
 function Resume({ section, staticPreview }: { section: Section; staticPreview: boolean }) {
   const focus = useStore((s) => s.focus);
-  const select = useStore((s) => s.select);
   const panel = PANELS[section];
   const person = section === "person";
   return (
     <div className="resume">
       <header className="intro">
         <h1 aria-live="polite">{panel.title}{person && <span lang="en">{PROFILE.nameEn}</span>}</h1>
+        {person && (
+          <div className="contact">
+            <a href={`mailto:${PROFILE.email}`}><Mail aria-hidden />{PROFILE.email}</a>
+            <a href={`https://github.com/${PROFILE.github}`} target="_blank" rel="noreferrer">
+              <Github aria-hidden />{PROFILE.github}<ArrowUpRight aria-hidden />
+            </a>
+          </div>
+        )}
         <p>{panel.subtitle}</p>
         {section === "computer" && !staticPreview && (
-          <p className="project-hint"><Scan aria-hidden />点击项目，前往对应实验位</p>
-        )}
-        {person && (
-          <a className="github" href={`https://github.com/${PROFILE.github}`} target="_blank" rel="noreferrer">
-            <Github aria-hidden />{PROFILE.github}<ArrowUpRight aria-hidden />
-          </a>
+          <p className="project-hint"><Scan aria-hidden />选择项目查看实验位，可用左右方向键切换</p>
         )}
       </header>
       <ul className="entries">
         {panel.items.map((item, i) => {
           const Icon = person ? personalIcons[i] ?? UserRound
             : section === "notebook" ? FileText : section === "computer" ? Cpu : icons[section];
-          const links = item.links ?? (item.href ? [{ label: item.linkLabel ?? "查看详情", href: item.href }] : []);
+          const links = item.links ?? [];
           return (
             <li key={item.title} data-project={item.project}
               className={item.project && focus === item.project ? "selected-project" : undefined}>
@@ -69,12 +78,14 @@ function Resume({ section, staticPreview }: { section: Section; staticPreview: b
               </span>
               <div>
                 {item.date && <span className="entry-meta">{item.date}</span>}
-                <h2>{item.project && !staticPreview ? (
-                  <button type="button" className="project-link" aria-label={`前往 ${item.title} 实验位`}
+                <h2>{item.project ? (
+                  <a href={`#${item.project}`} className="project-link"
+                    aria-label={staticPreview ? `查看 ${item.title} 介绍` : `前往 ${item.title} 实验位`}
+                    aria-keyshortcuts="ArrowLeft ArrowRight"
                     aria-current={focus === item.project ? "location" : undefined}
-                    onClick={() => item.project && select(item.project)}>
-                    {item.title}<Scan aria-hidden />
-                  </button>
+                    onClick={(event) => item.project && follow(event, item.project)}>
+                    {item.title}{!staticPreview && <Scan aria-hidden />}
+                  </a>
                 ) : item.title}</h2>
                 {item.education && (
                   <dl className="education">
@@ -138,19 +149,51 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
     if (!isProject(focus) && previousFocus.current === focus) return;
     previousFocus.current = focus;
     const active = container.querySelector<HTMLElement>(".selected-project");
-    container.scrollTop = active
-      ? container.scrollTop + active.getBoundingClientRect().top - container.getBoundingClientRect().top - 12
-      : 0;
-  }, [focus, collapsed, fullscreen]);
+    if (!active) {
+      container.scrollTop = 0;
+      return;
+    }
+    // A rotation can change line wrapping above the selected project by hundreds of pixels.
+    const align = () => {
+      container.scrollTop += active.getBoundingClientRect().top - container.getBoundingClientRect().top - 12;
+    };
+    align();
+    const observer = new ResizeObserver(align);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [focus, collapsed, fullscreen, staticPreview]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      setPanel(panel === "rail" ? "collapsed" : "rail");
+      if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key === "Escape") {
+        setPanel(panel === "rail" ? "collapsed" : "rail");
+        return;
+      }
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (event.key === " " && target.matches(".dock a, .project-link")) {
+        event.preventDefault();
+        target.click();
+        return;
+      }
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      // Limit shortcuts to project controls and the otherwise unfocused scene.
+      const step = event.key === "ArrowRight" ? 1 : -1;
+      if (target.matches(".project-link") && scroll.current?.contains(target)) {
+        const links = Array.from(scroll.current.querySelectorAll<HTMLAnchorElement>(".project-link"));
+        const index = links.findIndex((link) => link === target);
+        const next = links[(index + step + links.length) % links.length];
+        next.focus();
+        next.click();
+      } else if (current >= 0 && !fullscreen && (target === document.body || target.closest(".project-tour"))) {
+        stepProject(step);
+      } else return;
+      event.preventDefault();
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [panel, setPanel]);
+  }, [panel, setPanel, current]);
 
   const themeButton = (
     <button type="button" className={fullscreen ? "theme-toggle round" : "theme-toggle glass"}
@@ -164,12 +207,12 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
     <>
       {!fullscreen && (
         <header className="toolbar">
-          {current >= 0 && !staticPreview && (
-            <div className="project-tour glass" role="group" data-active={focus} aria-label="切换算法项目">
+          {current >= 0 && (
+            <div className="project-tour glass" role="group" data-active={focus} aria-label="切换算法项目" aria-keyshortcuts="ArrowLeft ArrowRight">
               <button aria-label="上一个项目" onClick={() => stepProject(-1)}>
                 <ChevronLeft aria-hidden />
               </button>
-              <span aria-live="polite">{LABELS[focus]}</span>
+              <span aria-live="polite">{focus === "deform" ? <>Deformable<wbr />DexGrasp</> : LABELS[focus]}</span>
               <button aria-label="下一个项目" onClick={() => stepProject(1)}>
                 <ChevronRight aria-hidden />
               </button>
@@ -195,8 +238,16 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
           {!collapsed && (
             <>
               <div className="section-label">
-                <Icon aria-hidden />{section === "person" ? "个人简介" : LABELS[section]}
+                <Icon aria-hidden />
+                <span className="long-label">{section === "person" ? "个人简介" : LABELS[section]}</span>
+                <span className="short-label">{mobileLabels[GUIDED_FOCUSES.indexOf(section)]}</span>
               </div>
+              <a className="round" href={`mailto:${PROFILE.email}`} aria-label="邮件联系王锐" title={PROFILE.email}>
+                <Mail aria-hidden />
+              </a>
+              <a className="round download" href={PROFILE.resume} download aria-label="下载中文简历（PDF）" title="下载中文简历（PDF）">
+                <Download aria-hidden />PDF
+              </a>
               {fullscreen && themeButton}
               <button className="round" aria-label={expandLabel} title={expandLabel}
                 aria-expanded={fullscreen} aria-controls="resume" onClick={() => setPanel(fullscreen ? "rail" : "fullscreen")}>

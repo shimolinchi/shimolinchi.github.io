@@ -47,13 +47,13 @@ export default function CameraRig() {
   const viewMode = useStore((state) => state.viewMode);
   const focus = useStore((state) => state.focus);
   const setTransitionStage = useStore((state) => state.setGuidedTransitionStage);
-  const currentLookAt = useRef(SHOTS.overview.target.clone());
+  const currentLookAt = useRef(SHOTS[focus].target.clone());
   const verticalShift = useRef(0);
   const flight = useRef<{
     from: THREE.Vector3; target: THREE.Vector3; height: number; elapsed: number; duration: number;
     leavingScreen: boolean;
   } | null>(null);
-  const previous = useRef<Destination>("overview");
+  const previous = useRef<Destination>(focus);
   const path = useRef({ direction: 0, elapsed: 0, swapped: false });
   const reduceMotion = useRef(window.matchMedia("(prefers-reduced-motion: reduce)"));
 

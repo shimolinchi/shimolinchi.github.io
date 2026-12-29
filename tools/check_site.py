@@ -1,0 +1,145 @@
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["playwright>=1.49"]
+# ///
+"""Run 'npm run build' then 'uv run tools/check_site.py' with Google Chrome installed."""
+
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+DIST = Path(__file__).resolve().parents[1] / "dist"
+SECTIONS = ("overview", "person", "computer", "notebook", "trophy", "toolrack")
+PROJECTS = ("force", "agencode", "cimi", "zip", "deform")
+
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def check_panel(page, name):
+    expect(page.locator(".dock [aria-current]")).to_have_attribute(
+        "href", "#" + ("computer" if name in PROJECTS else name)
+    )
+    if name in PROJECTS:
+        expect(page.locator(".project-tour")).to_have_attribute("data-active", name)
+        expect(page.locator(".selected-project .project-link")).to_have_attribute("href", "#" + name)
+    else:
+        expect(page.locator(".project-tour")).to_have_count(0)
+
+
+def check_download(page):
+    link = page.locator("a[download]")
+    with page.expect_download() as event:
+        link.click()
+    disk_file = DIST / event.value.suggested_filename
+    assert disk_file.suffix == ".pdf" and disk_file.read_bytes().startswith(b"%PDF-")
+    assert event.value.path().read_bytes() == disk_file.read_bytes()
+    expect(page.locator('a[href^="mailto:"]').first).to_be_visible()
+
+
+def check_desktop(browser, url):
+    page = browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce", color_scheme="light")
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    expect(page.locator(".canvas.is-ready canvas")).to_be_visible(timeout=30000)
+    check_download(page)
+    for section in SECTIONS:
+        page.locator(f'.dock a[href="#{section}"]').click()
+        check_panel(page, section)
+    page.locator('.dock [href="#overview"]').click()
+    page.locator('[data-destination="force"]').press("Enter")
+    expect(page.locator(".selected-project .project-link")).to_be_focused()
+    for project in (*PROJECTS[1:], "force"):
+        page.keyboard.press("ArrowRight")
+        check_panel(page, project)
+        expect(page.locator(".selected-project .project-link")).to_be_focused()
+    page.keyboard.press("ArrowLeft")
+    check_panel(page, "deform")
+    page.locator(".theme-toggle").focus()
+    page.keyboard.press("ArrowRight")
+    check_panel(page, "deform")
+    page.keyboard.press("Enter")
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    size = page.evaluate("history.length")
+    page.go_back()
+    check_panel(page, "force")
+    page.go_forward()
+    check_panel(page, "deform")
+    page.reload()
+    check_panel(page, "deform")
+    assert page.evaluate("history.length") == size
+    for name in ("notebook", "zip", "person", "cimi"):
+        page.goto(url + "#" + name)
+        page.reload()
+        check_panel(page, name)
+        expect(page).to_have_url(url + "#" + name)
+    assert not errors, errors
+    page.close()
+
+
+def check_touch(browser, url):
+    page = browser.new_page(viewport={"width": 568, "height": 320}, is_mobile=True, has_touch=True)
+    page.goto(url + "#computer")
+    page.locator('.project-link[href="#agencode"]').tap()
+    page.get_by_label("收起简历").tap()
+    page.get_by_label("下一个项目").tap()
+    check_panel(page, "cimi")
+    expect(page.locator("#resume")).to_be_hidden()
+    expect(page.locator(".canvas.is-ready canvas")).to_be_visible(timeout=30000)
+    for width, height in [(390, 844), (320, 568), (568, 320)]:
+        page.set_viewport_size({"width": width, "height": height})
+        page.goto(url + "#deform")
+        name = page.locator(".project-tour span")
+        expect(name).to_be_visible()
+        expect(name).to_have_text("DeformableDexGrasp")
+        page.locator(".toolbar").evaluate("el => Promise.allSettled(el.getAnimations().map(a => a.finished))")
+        assert name.evaluate("el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().left >= 0"), width
+        page.get_by_label("显示简历").tap()
+        expect(page.locator(".selected-project .project-link")).to_be_in_viewport()
+        page.get_by_label("全屏阅读", exact=True).tap()
+        assert page.locator("#resume").evaluate("el => el.scrollWidth <= el.clientWidth")
+        page.get_by_label("退出全屏阅读").tap()
+        page.get_by_label("收起简历").tap()
+        page.get_by_label("下一个项目").tap()
+        check_panel(page, "force")
+        expect(page.locator("#resume")).to_be_hidden()
+    page.close()
+
+
+def run(url):
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel="chrome")
+        print("Chrome", browser.version)
+        check_desktop(browser, url)
+        check_touch(browser, url)
+        page = browser.new_page(java_script_enabled=False)
+        page.goto(url)
+        check_download(page)
+        browser.close()
+        fallback = pw.chromium.launch(channel="chrome", args=["--disable-webgl"])
+        page = fallback.new_page()
+        page.goto(url + "#force")
+        expect(page.get_by_text("静态预览")).to_be_visible(timeout=15000)
+        check_panel(page, "force")
+        expect(page.locator(".selected-project .entry-meta")).to_be_in_viewport(ratio=1)
+        page.locator('.dock [href="#notebook"]').click()
+        check_panel(page, "notebook")
+        check_download(page)
+        fallback.close()
+        print("Navigation, focus, touch, history, download and fallback checks passed.")
+
+
+if __name__ == "__main__":
+    assert (DIST / "index.html").is_file(), "Run npm run build first."
+    with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=DIST)) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            run(f"http://127.0.0.1:{server.server_port}/")
+        finally:
+            server.shutdown()
