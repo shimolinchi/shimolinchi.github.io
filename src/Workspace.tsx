@@ -11,6 +11,8 @@ function Ready({ onReady }: { onReady: (ready: boolean) => void }) {
 }
 
 export default function Workspace({ dark }: { dark: boolean }) {
+  // Only set the starting pose here. CameraRig owns subsequent transitions.
+  const [initialPosition] = useState(() => SHOTS[useStore.getState().focus].pos.toArray());
   const [ready, setReady] = useState(false);
   const setHovered = useStore((s) => s.setHovered);
   return (
@@ -19,7 +21,7 @@ export default function Workspace({ dark }: { dark: boolean }) {
         shadows
         frameloop="demand"
         dpr={[1, 2]}
-        camera={{ position: SHOTS.overview.pos.toArray(), fov: 40 }}
+        camera={{ position: initialPosition, fov: 40 }}
         gl={{ alpha: true, antialias: true }}
       >
         <ambientLight intensity={dark ? 0.36 : 0.96} />

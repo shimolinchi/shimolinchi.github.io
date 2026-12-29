@@ -13,6 +13,11 @@ export function isProject(id: string): id is Project {
 export function navigationFocus(id: Destination): Focus {
   return isProject(id) ? "computer" : id;
 }
+export function readDestination(): Destination {
+  const id = window.location.hash.slice(1);
+  return GUIDED_FOCUSES.find((focus) => focus === id) ?? PROJECTS.find((project) => project === id) ?? "overview";
+}
+
 export type ViewMode = "guided" | "free";
 export type PanelMode = "rail" | "fullscreen" | "collapsed";
 export type GuidedTransitionStage =
@@ -29,7 +34,7 @@ interface State {
   viewMode: ViewMode;
   panelMode: PanelMode;
   guidedTransitionStage: GuidedTransitionStage;
-  select: (focus: Destination, source?: "navigation" | "object") => void;
+  select: (focus: Destination, source?: "navigation" | "object" | "history") => void;
   setHovered: (focus: HotspotId | null) => void;
   setViewMode: (mode: ViewMode) => void;
   setPanelMode: (mode: PanelMode) => void;
@@ -37,19 +42,26 @@ interface State {
 }
 
 export const useStore = create<State>((set) => ({
-  focus: "overview",
+  focus: readDestination(),
   hovered: null,
   viewMode: "guided",
   panelMode: "rail",
   guidedTransitionStage: "idle",
   // A project is an explicit request for a camera shot, even from the reader or free view.
-  select: (focus, source = "navigation") =>
+  select: (focus, source = "navigation") => {
+    // Keep Pages at the site root. History traversal must never add an entry.
+    if (source !== "history" && readDestination() !== focus) {
+      window.history.pushState(null, "", "#" + focus);
+    }
     set((state) => ({
       focus,
       viewMode: source === "object" && !isProject(focus) ? state.viewMode : "guided",
       hovered: null,
-      panelMode: !isProject(focus) && state.panelMode === "fullscreen" ? "fullscreen" : "rail",
-    })),
+      panelMode: isProject(focus) && isProject(state.focus) && state.panelMode === "collapsed"
+        ? "collapsed"
+        : !isProject(focus) && state.panelMode === "fullscreen" ? "fullscreen" : "rail",
+    }));
+  },
   setHovered: (hovered) => set({ hovered }),
   setViewMode: (viewMode) => set({ viewMode, hovered: null }),
   setPanelMode: (panelMode) => set({ panelMode, hovered: null }),
