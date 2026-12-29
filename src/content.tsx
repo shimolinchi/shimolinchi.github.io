@@ -55,7 +55,6 @@ export const agencode = {
 export const cimi = {
   date: "arXiv 预印本 · 共同作者（第四作者）",
   title: "Contact Imitation Interface: Transferring Dexterous Skills by Showing How Contact Unfolds",
-  contribution: "负责 CIMI 项目代码整理。",
   links: [
     { label: "arXiv 2610.41028", href: "https://arxiv.org/abs/2610.41028" },
     { label: "项目主页", href: "https://nus-lins-lab.github.io/CIMIWeb/" },
@@ -144,7 +143,6 @@ export const PANELS: Record<Section, Panel> = {
         project: "cimi", title: "CIMI / CIMI-Force",
         date: "人手示范迁移与指尖接触",
         description: "我们为人手、LEAP 和 Wuji 设计了接触面形状及相机位置一致的指尖模块，让灵巧手从人手示范中学习拾取硬币和小方块。",
-        contribution: cimi.contribution,
         links: [...cimi.links, hardware],
       },
       {
