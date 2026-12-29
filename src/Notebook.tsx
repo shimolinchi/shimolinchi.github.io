@@ -1,11 +1,9 @@
-import { useGLTF } from "@react-three/drei";
+import { useModel } from "./lab/model";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 
-const MODEL_URL = "/models/v3/notebook.glb";
-
 export default function Notebook() {
-  const { scene } = useGLTF(MODEL_URL);
+  const { scene } = useModel("notebook");
   const model = useMemo(() => scene.clone(true), [scene]);
 
   useEffect(() => {
@@ -27,5 +25,3 @@ export default function Notebook() {
     />
   );
 }
-
-useGLTF.preload(MODEL_URL);

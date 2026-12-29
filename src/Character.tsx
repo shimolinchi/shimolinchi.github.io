@@ -1,24 +1,24 @@
-import { useMemo } from "react";
-import { useGLTF } from "@react-three/drei";
+import { DisplayedShot } from "./lab/resources";
+import { useContext, useMemo } from "react";
+import { useModel } from "./lab/model";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useStore } from "./store";
 
-const MODEL_URL = "/models/v3/character.glb";
-
 export default function Character() {
+  const shot = useContext(DisplayedShot);
   const hideForComputerShot = useStore(
     (state) => {
-      if (state.viewMode === "free") return false;
+      if (shot === "free") return false;
       if (state.guidedTransitionStage === "leaving-screen") return true;
       if (state.guidedTransitionStage === "person-to-computer-before") return false;
       if (state.guidedTransitionStage === "person-to-computer-after") return true;
       if (state.guidedTransitionStage === "computer-to-person-before") return true;
       if (state.guidedTransitionStage === "computer-to-person-after") return false;
-      return state.focus === "computer" || state.focus === "agencode";
+      return shot === "computer" || shot === "agencode";
     },
   );
-  const { scene } = useGLTF(MODEL_URL);
+  const { scene } = useModel("character");
   const model = useMemo(() => {
     const clone = scene.clone(true);
     clone.traverse((object) => {
@@ -48,5 +48,3 @@ export default function Character() {
     />
   );
 }
-
-useGLTF.preload(MODEL_URL);

@@ -4,8 +4,14 @@ import { LABELS } from "./content";
 import useTheme from "./useTheme";
 import Overlay from "./Overlay";
 import { useStore, isProject, type HotspotId } from "./store";
+import { initial, models, sky } from "./lab/resources";
 
-const Workspace = lazy(() => import("./Workspace"));
+const Workspace = lazy(() => {
+  const workspace = import("./Workspace");
+  // Warm the largest model alongside the engine. ModelLoader handles errors.
+  if (initial.character) void models.character().catch(() => {});
+  return workspace;
+});
 
 class SceneBoundary extends Component<{ children: ReactNode; onError: () => void }> {
   state = { failed: false };
@@ -76,7 +82,7 @@ export default function App() {
   return (
     <main className={`workspace is-${panelMode}`}>
       <div className="stage" aria-hidden={panelMode === "fullscreen"} style={{cursor: hovered ? "pointer" : "auto"}}>
-        <link rel="preload" href="/models/v3/character.glb" as="fetch" crossOrigin="anonymous" />
+        {initial.window && <link rel="preload" href={sky} as="image" crossOrigin="anonymous" />}
         <img className="poster" src="/workspace.webp" alt="" />
         <SceneBoundary onError={() => setFailed(true)}>
           <Suspense fallback={null}>

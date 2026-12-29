@@ -42,6 +42,25 @@ def check_download(page):
     expect(page.locator('a[href^="mailto:"]').first).to_be_visible()
 
 
+def check_loading(browser, url):
+    page = browser.new_page(viewport={"width": 1360, "height": 820}, reduced_motion="reduce")
+    files = []
+    page.on("request", lambda r: files.append(r.url.rsplit("/", 1)[-1]) if r.url.startswith(url) else None)
+    page.goto(url + "#force")
+    expect(page.locator(".canvas.is-ready")).to_be_visible(timeout=30000)
+    desk = ("character-", "peripherals-", "monitor-v3-", "notebook-", "trophy-")
+    assert not any(f.startswith(desk + ("cimi-",)) or f.endswith(".glb") for f in files), files
+    assert not {"shenzhen.webp", "screen.webp", "workspace-4k.webp"}.intersection(files)
+    page.locator('.dock [href="#overview"]').click()
+    expect(page.locator('canvas[data-room="overview"]')).to_be_visible(timeout=30000)
+    assert all(any(f.startswith(model) for f in files) for model in desk), files
+    assert "workspace-4k.webp" not in files
+    page.goto(url + "#computer")
+    page.wait_for_function("performance.getEntriesByType('resource').some(r=>r.name.endsWith('workspace-4k.webp'))")
+    assert files.count("workspace-4k.webp") == 1
+    page.close()
+
+
 def check_replay(browser, url):
     page = browser.new_page(viewport={"width": 1360, "height": 820}, reduced_motion="reduce")
     sheets = []
@@ -69,11 +88,17 @@ def check_replay(browser, url):
     assert not any("cimi-contact" in f for f in sheets)
     seek = replay.get_by_role("slider")
     seek.fill("17")
+    canvas = replay.locator(".ft-viewport canvas")
+    expect(canvas).to_be_visible()
+    first_view = canvas.evaluate("c => c.toDataURL()")
     replay.get_by_role("button", name="双指特写").click()
     expect(play).to_be_enabled()
     expect(seek).to_have_value("17")
+    close_up = canvas.evaluate("c => c.toDataURL()")
+    assert first_view != close_up
     page.keyboard.press("ArrowRight")
     expect(seek).to_have_value("18")
+    assert canvas.evaluate("c => c.toDataURL()") != close_up
     replay.get_by_role("button", name="下一帧").click()
     expect(replay.get_by_role("button", name="重新播放")).to_be_enabled()
     for width, height in [(390, 844), (320, 568), (568, 320), (812, 375)]:
@@ -172,6 +197,7 @@ def run(url):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome")
         print("Chrome", browser.version)
+        check_loading(browser, url)
         check_desktop(browser, url)
         check_replay(browser, url)
         check_touch(browser, url)

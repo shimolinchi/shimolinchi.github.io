@@ -2,15 +2,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
 import { useStore } from "./store";
 
-// Synchronized, UI-rendered views of the same contact window, 5 columns × 4 rows.
-// Keep the offsets of the recorded frames. No interpolation or sensor connection.
+// Keep the original frame offsets of both synchronized views.
 const times = [
   0, 100, 200, 300, 400, 500, 600, 700, 800, 896, 996, 1096, 1196, 1296, 1396, 1496, 1596, 1696, 1792, 1892,
 ];
 const last = times.length - 1;
 const views = [
-  { name: "整体视角", src: new URL("./lab/media/cimi-tracking.webp", import.meta.url).href },
-  { name: "双指特写", src: new URL("./lab/media/cimi-contact.webp", import.meta.url).href },
+  { name: "整体视角", src: new URL("./lab/media/cimi-tracking.webp", import.meta.url).href, x: 248, y: 24, w: 280, h: 376 },
+  { name: "双指特写", src: new URL("./lab/media/cimi-contact.webp", import.meta.url).href, x: 144, y: 0, w: 512, h: 408 },
 ];
 
 export default function ContactReplay() {
@@ -22,14 +21,32 @@ export default function ContactReplay() {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [slow, setSlow] = useState(false);
-  const row = Math.floor(index / 5);
-  const col = index % 5;
+  const sheet = useRef<HTMLImageElement>(null);
+  const viewport = useRef<HTMLCanvasElement>(null);
 
   useLayoutEffect(() => {
     const el = dialog.current!;
     el.showModal();
     return () => el.close();
   }, []);
+
+  // Store the static perimeter just once. Each tile below row 432 contains
+  // the entire moving region for one frame, so seeking needs no prior frame.
+  useLayoutEffect(() => {
+    if (!ready) return;
+    const canvas = viewport.current!;
+    const ctx = canvas.getContext("2d");
+    const image = sheet.current!;
+    if (!ctx) {
+      setReady(false);
+      setPlaying(false);
+      setFailed(true);
+      return;
+    }
+    const { x, y, w, h } = views[view];
+    ctx.drawImage(image, 0, 0, 768, 424, 0, 0, 768, 424);
+    if (index) ctx.drawImage(image, (index % 5) * w, 432 + Math.floor(index / 5) * h, w, h, x, y, w, h);
+  }, [index, ready, view]);
 
   useEffect(() => {
     if (!ready || !playing) return;
@@ -107,6 +124,8 @@ export default function ContactReplay() {
           {!ready && <span role="status">{failed ? "回放未能加载，请切换视角重试" : "正在载入回放…"}</span>}
           <img
             key={view}
+            ref={sheet}
+            hidden
             src={views[view].src}
             alt=""
             draggable={false}
@@ -115,11 +134,8 @@ export default function ContactReplay() {
               setFailed(true);
               setPlaying(false);
             }}
-            style={{
-              visibility: ready ? "visible" : "hidden",
-              transform: "translate(" + -col * 20 + "%," + -row * 25 + "%)",
-            }}
           />
+          <canvas ref={viewport} width={768} height={424} style={{visibility: ready ? "visible" : "hidden"}} />
         </div>
         <div className="ft-controls">
           <button disabled={!ready || !index} aria-label="上一帧" onClick={() => jump(index - 1)}>

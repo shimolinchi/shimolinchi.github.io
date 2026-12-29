@@ -1,6 +1,7 @@
 import { OrbitControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { DisplayedShot } from "./lab/resources";
+import { useContext, useEffect, useLayoutEffect, useRef } from "react";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import { SHOTS } from "./shots";
@@ -42,10 +43,11 @@ const TARGET_PATH = new THREE.CatmullRomCurve3(
 );
 
 export default function CameraRig() {
+  const displayed = useContext(DisplayedShot);
   const controls = useRef<OrbitControlsImpl>(null);
   const { camera, gl, invalidate } = useThree();
-  const viewMode = useStore((state) => state.viewMode);
-  const focus = useStore((state) => state.focus);
+  const viewMode = displayed === "free" ? "free" : "guided";
+  const focus = useStore((state) => displayed === "free" ? state.focus : displayed);
   const setTransitionStage = useStore((state) => state.setGuidedTransitionStage);
   const currentLookAt = useRef(SHOTS[focus].target.clone());
   const verticalShift = useRef(0);

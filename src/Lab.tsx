@@ -2,20 +2,19 @@ import { drawing } from "./lab/drawing";
 import { STUDIO } from "./lab/studio";
 import { StudioLoader } from "./lab/assemble";
 import { useLoader } from "@react-three/fiber";
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import Hotspot from "./Hotspot";
 import Desk from "./Desk";
 import ToolCabinet from "./ToolCabinet";
 import { Display, sign } from "./Display";
 import { useStore, isProject, type Project } from "./store";
-
-const SKY = "/models/v3/shenzhen.webp";
+import { DisplayedShot, sky } from "./lab/resources";
 
 const MONITOR = new URL("./lab/media/cimi-monitor.webp", import.meta.url).href;
 
 function ReplayMonitor({ housing }: { housing: THREE.Mesh }) {
-  const hide = useStore((s) => s.focus === "force" && s.viewMode === "guided");
+  const hide = useContext(DisplayedShot) === "force";
   const inView = useStore(
     (s) => s.viewMode === "free" || ["cimi", "rear", "person", "toolrack"].includes(s.focus),
   );
@@ -88,10 +87,8 @@ function StationLabel({ id }: { id: Project }) {
   );
 }
 
-export default function Lab({ dark }: { dark: boolean }) {
+export default function Lab() {
   const data = useLoader(StudioLoader, STUDIO);
-  const sky = useLoader(THREE.TextureLoader, SKY);
-  sky.colorSpace = THREE.SRGBColorSpace;
   const parts = useMemo(
     () =>
       data.map((mesh) => {
@@ -113,10 +110,6 @@ export default function Lab({ dark }: { dark: boolean }) {
         rotation={[0, Math.PI, 0]}
         size={[2.81, 1.405]}
       />
-      <mesh position={[-0.62, 3.01, -4.81]}>
-        <planeGeometry args={[7.4, 3.7]} />
-        <meshBasicMaterial map={sky} color={dark ? "#6080b4" : "#ffffff"} toneMapped={false} />
-      </mesh>
       {parts.map(({ mesh, project }) =>
         mesh.name === "toolrack" ? (
           <ToolCabinet key={mesh.name} model={mesh} />
@@ -142,4 +135,14 @@ export default function Lab({ dark }: { dark: boolean }) {
 }
 
 useLoader.preload(StudioLoader, STUDIO);
-useLoader.preload(THREE.TextureLoader, SKY);
+
+export function WindowView({ dark }: { dark: boolean }) {
+  const texture = useLoader(THREE.TextureLoader, sky);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return (
+    <mesh position={[-0.62, 3.01, -4.81]}>
+      <planeGeometry args={[7.4, 3.7]} />
+      <meshBasicMaterial map={texture} color={dark ? "#6080b4" : "#ffffff"} toneMapped={false} />
+    </mesh>
+  );
+}

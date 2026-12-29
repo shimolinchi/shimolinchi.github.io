@@ -1,17 +1,18 @@
-import { useGLTF } from "@react-three/drei";
+import { useModel } from "./lab/model";
+import { DisplayedShot, screen } from "./lab/resources";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Display, codeDisplay } from "./Display";
 import { useStore } from "./store";
 
 function PropModel({ url, position, rotation = [0, 0, 0], scale }: {
-  url: string;
+  url: "monitor" | "peripherals";
   position: [number, number, number];
   rotation?: [number, number, number];
   scale: number;
 }) {
-  const { scene } = useGLTF(url);
+  const { scene } = useModel(url);
   const gl = useThree((state) => state.gl);
   const model = useMemo(() => {
     const clone = scene.clone(true);
@@ -35,12 +36,8 @@ function PropModel({ url, position, rotation = [0, 0, 0], scale }: {
   );
 }
 
-const MONITOR_URL = "/models/v3/monitor-v3.glb";
-const PERIPHERALS_URL = "/models/v3/peripherals.glb";
-const SCREEN_PREVIEW = "/models/v3/screen.webp";
-
 function MonitorScreen() {
-  const preview = useLoader(THREE.TextureLoader, SCREEN_PREVIEW);
+  const preview = useLoader(THREE.TextureLoader, screen);
   const gl = useThree((state) => state.gl);
   const [full, setFull] = useState<THREE.Texture | null>(null);
 
@@ -70,7 +67,8 @@ function MonitorScreen() {
     request.current = undefined;
   }, []);
 
-  const demo = useStore((state) => state.focus === "agencode");
+  const shot = useContext(DisplayedShot);
+  const demo = useStore((state) => (shot === "free" ? state.focus : shot) === "agencode");
   if (demo) {
     return <Display draw={codeDisplay} position={[0, 0.4255, -0.03095]} rotation={[0, -0.006085, 0]} size={[0.966, 0.558]} />;
   }
@@ -88,21 +86,22 @@ function MonitorScreen() {
 }
 
 export function Monitor() {
+  const shot = useContext(DisplayedShot);
   const hideMonitorForPersonShot = useStore(
     (state) => {
-      if (state.viewMode === "free") return false;
+      if (shot === "free") return false;
       if (state.guidedTransitionStage === "person-to-computer-before") return true;
       if (state.guidedTransitionStage === "person-to-computer-after") return false;
       if (state.guidedTransitionStage === "computer-to-person-before") return false;
       if (state.guidedTransitionStage === "computer-to-person-after") return true;
-      return state.focus === "person";
+      return shot === "person";
     },
   );
 
   // The GLB includes a 0.207-unit riser below the display base. The desk here is at y=1.338.
   return (
     <group position={[0, 1.547, -1.022]} scale={1.18} visible={!hideMonitorForPersonShot}>
-      <PropModel url={MONITOR_URL} position={[0, 0, 0]} scale={1} />
+      <PropModel url="monitor" position={[0, 0, 0]} scale={1} />
       <MonitorScreen />
     </group>
   );
@@ -112,13 +111,9 @@ export function KeyboardAndMouse() {
   // Align the keyboard feet and mouse with the top of the desk mat.
   return (
     <PropModel
-      url={PERIPHERALS_URL}
+      url="peripherals"
       position={[0, 1.344, -0.535]}
       scale={1}
     />
   );
 }
-
-useGLTF.preload(MONITOR_URL);
-useLoader.preload(THREE.TextureLoader, SCREEN_PREVIEW);
-useGLTF.preload(PERIPHERALS_URL);

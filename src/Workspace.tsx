@@ -1,7 +1,6 @@
 import { Canvas } from "@react-three/fiber";
 import { Suspense, useState, useEffect } from "react";
 import Scene from "./Scene";
-import CameraRig from "./CameraRig";
 import { SHOTS } from "./shots";
 import { useStore } from "./store";
 
@@ -39,7 +38,6 @@ export default function Workspace({ dark }: { dark: boolean }) {
           <Scene dark={dark} />
           <Ready onReady={setReady} />
         </Suspense>
-        <CameraRig />
       </Canvas>
     </div>
   );
