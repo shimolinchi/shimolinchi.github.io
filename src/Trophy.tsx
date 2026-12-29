@@ -17,7 +17,7 @@ export default function Trophy() {
     });
   }, [model]);
 
-  return <primitive object={model} position={[-1.35, 1.338, -1.62]} scale={0.52} />;
+  return <primitive object={model} position={[-1.264, 1.338, -1.536]} scale={0.52} />;
 }
 
 useGLTF.preload(MODEL_URL);

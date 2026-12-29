@@ -7,6 +7,15 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
 const data = JSON.parse(readFileSync("assets/lab-profiles.json", "utf8"));
+const { cimiLeap, cimiWuji, profiles, drawing } = JSON.parse(readFileSync("assets/cimi-profiles.json", "utf8"));
+delete data.leap;
+delete data.wuji;
+Object.assign(data, { cimiLeap, cimiWuji, drawing });
+Object.assign(data.profiles, profiles);
+const activeProfiles = new Set(
+  [data.zip, data.deform, data.xhand, cimiLeap, cimiWuji].flat().map((part) => part.key),
+);
+for (const key of Object.keys(data.profiles)) if (!activeProfiles.has(key)) delete data.profiles[key];
 const pieces = geometry(data);
 const surfaces = [];
 for (const [name, geometry] of pieces) {

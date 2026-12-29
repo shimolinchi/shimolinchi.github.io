@@ -13,7 +13,7 @@ from playwright.sync_api import expect, sync_playwright
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
 SECTIONS = ("overview", "person", "computer", "notebook", "trophy", "toolrack")
-PROJECTS = ("force", "agencode", "cimi", "zip", "deform")
+PROJECTS = ("cimi", "agencode", "zip", "deform")
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -49,13 +49,22 @@ def check_desktop(browser, url):
     page.goto(url)
     expect(page.locator(".canvas.is-ready canvas")).to_be_visible(timeout=30000)
     check_download(page)
+    expect(page.locator(".entries li")).to_have_count(2)
+    expect(page.locator("#resume")).not_to_contain_text("arXiv")
+    page.set_viewport_size({"width": 914, "height": 780})
+    expect(page.locator(".canvas canvas")).to_have_css("width", "914px")
+    expect(page.locator(".canvas canvas")).to_have_css("height", "780px")
+    page.set_viewport_size({"width": 1440, "height": 900})
     for section in SECTIONS:
         page.locator(f'.dock a[href="#{section}"]').click()
         check_panel(page, section)
     page.locator('.dock [href="#overview"]').click()
-    page.locator('[data-destination="force"]').press("Enter")
+    page.get_by_role("button", name="转到后区").click()
+    expect(page).to_have_url(url + "#rear")
+    expect(page.locator('[data-destination="toolrack"]')).to_be_visible()
+    page.locator('[data-destination="cimi"]').press("Enter")
     expect(page.locator(".selected-project .project-link")).to_be_focused()
-    for project in (*PROJECTS[1:], "force"):
+    for project in (*PROJECTS[1:], "cimi"):
         page.keyboard.press("ArrowRight")
         check_panel(page, project)
         expect(page.locator(".selected-project .project-link")).to_be_focused()
@@ -68,7 +77,7 @@ def check_desktop(browser, url):
     expect(page.locator("html")).to_have_attribute("data-theme", "dark")
     size = page.evaluate("history.length")
     page.go_back()
-    check_panel(page, "force")
+    check_panel(page, "cimi")
     page.go_forward()
     check_panel(page, "deform")
     page.reload()
@@ -89,7 +98,7 @@ def check_touch(browser, url):
     page.locator('.project-link[href="#agencode"]').tap()
     page.get_by_label("收起简历").tap()
     page.get_by_label("下一个项目").tap()
-    check_panel(page, "cimi")
+    check_panel(page, "zip")
     expect(page.locator("#resume")).to_be_hidden()
     expect(page.locator(".canvas.is-ready canvas")).to_be_visible(timeout=30000)
     for width, height in [(390, 844), (320, 568), (568, 320)]:
@@ -107,7 +116,7 @@ def check_touch(browser, url):
         page.get_by_label("退出全屏阅读").tap()
         page.get_by_label("收起简历").tap()
         page.get_by_label("下一个项目").tap()
-        check_panel(page, "force")
+        check_panel(page, "cimi")
         expect(page.locator("#resume")).to_be_hidden()
     page.close()
 
@@ -126,7 +135,7 @@ def run(url):
         page = fallback.new_page()
         page.goto(url + "#force")
         expect(page.get_by_text("静态预览")).to_be_visible(timeout=15000)
-        check_panel(page, "force")
+        check_panel(page, "cimi")
         expect(page.locator(".selected-project .entry-meta")).to_be_in_viewport(ratio=1)
         page.locator('.dock [href="#notebook"]').click()
         check_panel(page, "notebook")

@@ -114,7 +114,13 @@ a:active, button:active { transform: scale(.96); }
   aspect-ratio: 1.36;
   pointer-events: none;
 }
-.stage:has(canvas[data-returning]) .markers { visibility: hidden; }
+/* Each room has its own projected hotspots. A room switch also changes
+   the selection before the first frame of the camera turn. */
+.stage:has(.is-ready):not(:has(canvas[data-room="rear"])) .markers[data-room="rear"],
+.stage:has(.is-ready):not(:has(canvas[data-room="overview"])) .markers[data-room="overview"] {
+  visibility: hidden;
+  pointer-events: none;
+}
 .marker {
   position: absolute;
   translate: -50% -50%;
@@ -153,7 +159,19 @@ a:active, button:active { transform: scale(.96); }
 @container (max-width: 280px) or (max-height: 218px) {
   .markers { display: none; }
 }
-.canvas { width: 100%; height: 100%; opacity: 0; }
+/* Keep the room visible through the gutters and corners behind the floating rail. */
+.canvas { width: 100vw; height: 100dvh; opacity: 0; }
+.turn-around { min-height: 46px; gap: 7px; padding: 0 15px; margin-right: auto; pointer-events: auto; font-size: .875rem; font-weight: 550; }
+@container (max-width: 400px) {
+  .turn-around { padding: 0 10px; gap: 4px; font-size: .8rem; }
+}
+@container (max-width: 338px) {
+  .turn-around { padding: 0; }
+  .turn-around span { display:none; }
+}
+@media (orientation: landscape) and (max-height: 590px) {
+  .canvas { width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right)); }
+}
 .canvas.is-ready { opacity: 1; }
 canvas { display: block; touch-action: none; }
 .scene-message {
@@ -489,12 +507,12 @@ canvas { display: block; touch-action: none; }
 }
 
 @container (max-width: 480px) {
-  .marker:not([data-project]) { display: none; }
+  .marker:not([data-project]):not([data-destination="toolrack"]) { display: none; }
   .marker { min-width: 36px; min-height: 36px; }
   .marker[data-project] svg { box-shadow: 0 0 0 2px #fff9, 0 2px 6px #21384f42; }
 }
 @container (max-height: 290px) {
-  .marker[data-destination="force"], .marker[data-destination="zip"] { top: 41% !important; }
+  .marker[data-destination="zip"] { top: 41% !important; }
 }
 @media (max-width: 355px), (orientation: landscape) and (min-width: 540px) and (max-width: 700px) {
   .resume { padding: 16px; }
@@ -528,53 +546,3 @@ canvas { display: block; touch-action: none; }
 }
 noscript main { max-width: 40rem; padding: 8vw; margin: auto; line-height: 1.7; overflow-wrap: anywhere; }
 noscript p { margin-top: 1em; }
-
-/* Place the project names just above the equipment on larger canvases. */
-@container (min-width: 675px) and (min-height: 570px) {
-  .marker[data-project] {
-    --unit: min(1cqw, 1.36cqh);
-    --offset: 7;
-    --lift: min(calc(var(--unit) * var(--offset)), calc(50cqh - 17.2 * var(--unit) - 96px));
-    gap: 6px;
-    min-height: 30px;
-    padding: 5px 11px 5px 6px;
-    translate: -50% calc(-50% - var(--lift));
-    background: color-mix(in srgb, var(--bg-cell) 92%, transparent);
-    box-shadow: 0 2px 8px #17213e29, 0 0 0 1px #ffffff40;
-  }
-  .marker[data-destination="deform"] { --offset: 14; }
-  .marker[data-destination="cimi"] { --offset: 8.5; }
-  .marker[data-destination="force"] { --offset: 9; }
-  .marker[data-destination="zip"] { --offset: 9; }
-  .marker[data-project]::before {
-    content: "";
-    position: absolute;
-    top: 100%;
-    width: 1px;
-    height: calc(var(--lift) - 15px);
-    background: linear-gradient(var(--bg-cell), #fff9);
-    pointer-events: none;
-  }
-  .marker[data-project]::after {
-    content: "";
-    position: absolute;
-    top: calc(50% + var(--lift) - 4px);
-    width: 6px;
-    height: 6px;
-    background: var(--accent-fill);
-    border: 1.5px solid white;
-    border-radius: 50%;
-    pointer-events: none;
-  }
-  .marker[data-project] svg { width: 18px; height: 18px; box-shadow: none; padding: 2px; }
-  .marker[data-project] span {
-    position: static;
-    visibility: visible;
-    font-size: .78rem;
-    padding: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .marker[data-project]:is(.active, :focus-visible) { background: var(--accent-fill); }
-  .marker[data-project]:is(.active, :focus-visible) span { color: white; }
-}

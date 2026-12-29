@@ -3,18 +3,21 @@ import { create } from "zustand";
 export const GUIDED_FOCUSES = ["overview", "person", "computer", "notebook", "trophy", "toolrack"] as const;
 export type Focus = (typeof GUIDED_FOCUSES)[number];
 export type Section = Exclude<Focus, "overview">;
-export const PROJECTS = ["force", "agencode", "cimi", "zip", "deform"] as const;
+export const PROJECTS = ["cimi", "agencode", "zip", "deform"] as const;
 export type Project = (typeof PROJECTS)[number];
-export type Destination = Focus | Project;
+export type Destination = Focus | Project | "rear";
 export type HotspotId = Section | Project;
 export function isProject(id: string): id is Project {
   return PROJECTS.some((project) => id === project);
 }
 export function navigationFocus(id: Destination): Focus {
+  if (id === "rear") return "overview";
   return isProject(id) ? "computer" : id;
 }
 export function readDestination(): Destination {
   const id = window.location.hash.slice(1);
+  if (id === "force") return "cimi"; // Previously shared links.
+  if (id === "rear") return id;
   return GUIDED_FOCUSES.find((focus) => focus === id) ?? PROJECTS.find((project) => project === id) ?? "overview";
 }
 
@@ -57,7 +60,9 @@ export const useStore = create<State>((set) => ({
       focus,
       viewMode: source === "object" && !isProject(focus) ? state.viewMode : "guided",
       hovered: null,
-      panelMode: isProject(focus) && isProject(state.focus) && state.panelMode === "collapsed"
+      panelMode: state.panelMode === "collapsed" &&
+        ((isProject(focus) && isProject(state.focus)) ||
+         (navigationFocus(focus) === "overview" && navigationFocus(state.focus) === "overview"))
         ? "collapsed"
         : !isProject(focus) && state.panelMode === "fullscreen" ? "fullscreen" : "rail",
     }));

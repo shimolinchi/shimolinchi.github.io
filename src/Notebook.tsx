@@ -17,11 +17,12 @@ export default function Notebook() {
     });
   }, [model]);
 
+  // Level the slope baked into the cover and seat its lowest point on the worktop.
   return (
     <primitive
       object={model}
-      position={[-1.1, 1.333, -0.6]}
-      rotation={[-0.035, 0.3, 0]}
+      position={[-1.264, 1.3194, -0.57]}
+      rotation={[-.1238,.000385,-.006216]}
       scale={0.55}
     />
   );

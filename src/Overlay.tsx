@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type MouseEvent } from "react";
 import {
-  ChevronLeft, ChevronRight, Scan, ArrowUpRight, BookOpen, Box, BriefcaseBusiness, CodeXml, Cpu,
+  ChevronLeft, ChevronRight, Scan, ArrowUpRight, BookOpen, Box, Rotate3D, Cpu,
   Download, FileText, Github, Mail, GraduationCap, Maximize2, Minimize2, Monitor, Mouse,
   PanelRightClose, PanelRightOpen, Shapes, Trophy, UserRound, Wrench,
 } from "lucide-react";
@@ -12,7 +12,7 @@ import ViewModeControls from "./ViewModeControls";
 const icons = {
   overview: Box, person: UserRound, computer: Monitor, notebook: BookOpen, trophy: Trophy, toolrack: Wrench,
 };
-const personalIcons = [GraduationCap, Shapes, BookOpen, CodeXml, BriefcaseBusiness];
+const personalIcons = [GraduationCap, Shapes];
 const mobileLabels = ["全景", "简介", "算法", "论文", "获奖", "结构"];
 
 // Native fragment links support copying the URL and opening a new tab.
@@ -21,6 +21,26 @@ function follow(event: MouseEvent<HTMLAnchorElement>, id: Destination) {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   useStore.getState().select(id);
+}
+
+// The custom domain serves scripts and models, but its file routes exclude PDFs.
+const externalCV = /^(www\.)?wangrui\.win$/.test(location.hostname);
+const cvURL = externalCV ? new URL(PROFILE.resume, PROFILE.site).href : PROFILE.resume;
+
+async function downloadCV(event: MouseEvent<HTMLAnchorElement>) {
+  if (!externalCV || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  try {
+    const file = await fetch(cvURL, { credentials: "omit" });
+    if (!file.ok || !file.headers.get("content-type")?.startsWith("application/pdf")) throw new Error();
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(await file.blob());
+    link.download = PROFILE.resume.slice(1);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  } catch {
+    location.assign(cvURL);
+  }
 }
 
 function Navigation() {
@@ -98,6 +118,7 @@ function Resume({ section, staticPreview }: { section: Section; staticPreview: b
                   </dl>
                 )}
                 {item.description && <p>{item.description}</p>}
+                {item.sceneNote && !staticPreview && <p>{item.sceneNote}</p>}
                 {item.contribution && <p className="contribution"><strong>我的工作</strong>{item.contribution}</p>}
                 {links.length > 0 && (
                   <div className="entry-links">
@@ -207,6 +228,14 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
     <>
       {!fullscreen && (
         <header className="toolbar">
+          {!staticPreview && page === "overview" && (
+            <button type="button" className="turn-around glass"
+              aria-label={focus === "rear" ? "转到前区" : "转到后区"}
+              onClick={() => select(focus === "rear" ? "overview" : "rear")}>
+              <Rotate3D aria-hidden />
+              <span>{focus === "rear" ? "看前区" : "看后区"}</span>
+            </button>
+          )}
           {current >= 0 && (
             <div className="project-tour glass" role="group" data-active={focus} aria-label="切换算法项目" aria-keyshortcuts="ArrowLeft ArrowRight">
               <button aria-label="上一个项目" onClick={() => stepProject(-1)}>
@@ -225,7 +254,7 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
         </header>
       )}
       <div className="navigation">
-        {!fullscreen && !staticPreview && (focus === "overview" || mode === "free") && (
+        {!fullscreen && !staticPreview && (page === "overview" || mode === "free") && (
           <p className="hint">
             <Mouse aria-hidden />
             {mode === "free" ? "中键旋转 · 滚轮缩放 · 左键平移" : "蓝色标记探索算法项目 · 滚动切换视角"}
@@ -245,7 +274,7 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
               <a className="round" href={`mailto:${PROFILE.email}`} aria-label="邮件联系王锐" title={PROFILE.email}>
                 <Mail aria-hidden />
               </a>
-              <a className="round download" href={PROFILE.resume} download aria-label="下载中文简历（PDF）" title="下载中文简历（PDF）">
+              <a className="round download" href={cvURL} onClick={downloadCV} download aria-label="下载中文简历（PDF）" title="下载中文简历（PDF）">
                 <Download aria-hidden />PDF
               </a>
               {fullscreen && themeButton}

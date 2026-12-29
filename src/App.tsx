@@ -22,26 +22,26 @@ class SceneBoundary extends Component<{ children: ReactNode; onError: () => void
 
 // Normalized coordinates in the 1.36:1 overview frame, shared by the
 // local loading poster and the live perspective camera.
-const anchors: [HotspotId, number, number][] = [
-  ["toolrack", 26.4, 55.9],
-  ["trophy", 43.2, 51.2],
-  ["notebook", 49, 59.1],
-  ["agencode", 58.5, 45.8],
-  ["person", 66.1, 54],
-  ["deform", 18.6, 38.6],
-  ["cimi", 42.6, 28.6],
-  ["force", 70.6, 26.2],
-  ["zip", 91.15, 28.9],
+const front: [HotspotId, number, number][] = [
+  ["trophy", 43, 50.4],
+  ["notebook", 45, 59.4],
+  ["agencode", 53.6, 46.1],
+  ["person", 62.6, 56.4],
+  ["deform", 20.2, 37.6],
+  ["zip", 92.1, 29.6],
 ];
 
-function Markers() {
-  const show = useStore((s) => s.focus === "overview" && s.viewMode === "guided" && s.panelMode !== "fullscreen");
+const rear: typeof front = [["cimi", 21.6, 55.1], ["toolrack", 73.2, 49]];
+
+function Markers({ failed }: { failed: boolean }) {
+  const anchors = useStore((s) => s.focus === "rear" ? rear : front);
+  const show = useStore((s) => (s.focus === "overview" || (s.focus === "rear" && !failed)) && s.viewMode === "guided" && s.panelMode !== "fullscreen");
   const hovered = useStore((s) => s.hovered);
   const select = useStore((s) => s.select);
   const setHovered = useStore((s) => s.setHovered);
   if (!show) return null;
   return (
-    <div className="markers">
+    <div className="markers" data-room={anchors === rear ? "rear" : "overview"}>
       {anchors.map(([id, x, y]) => (
         <button key={id} className={hovered === id ? "marker active" : "marker"}
           data-project={isProject(id) || undefined} data-destination={id}
@@ -83,7 +83,7 @@ export default function App() {
             <Workspace dark={theme.dark} />
           </Suspense>
         </SceneBoundary>
-        <Markers />
+        <Markers failed={failed} />
       </div>
       <Overlay staticPreview={failed} theme={theme} />
     </main>

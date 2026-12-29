@@ -31,6 +31,7 @@ function assemble(bytes: ArrayBuffer) {
     if (name === "LED") material.emissive.setRGB(0.45, 0.52, 0.58);
     const mesh = new THREE.Mesh(g, material);
     mesh.name = name;
+    if (name === "cimi") mesh.userData.drawing = data.drawing;
     meshes.push(mesh);
   }
   return meshes;

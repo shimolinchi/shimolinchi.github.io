@@ -1,3 +1,4 @@
+import { drawing } from "./lab/drawing";
 import { STUDIO } from "./lab/studio";
 import { StudioLoader } from "./lab/assemble";
 import { useLoader } from "@react-three/fiber";
@@ -20,7 +21,7 @@ function instrumentPanel() {
   ctx.fillRect(0, 0, 768, 400);
   ctx.fillStyle = "#e2f6ff";
   ctx.font = "600 36px system-ui";
-  ctx.fillText("CIMI-Force", 36, 60);
+  ctx.fillText("Contact force", 36, 60);
   ctx.font = "18px monospace";
   ctx.fillStyle = "#7bb5d9";
   ctx.fillText("CONTACT   /   CONCEPT", 502, 54);
@@ -61,42 +62,29 @@ function instrumentPanel() {
 }
 
 function StationLabel({ id }: { id: Project }) {
-  switch (id) {
-    case "force":
-      return <Display draw={instrumentPanel} position={[3.394, 2.99, -4.42]} size={[1.53, 0.79]} />;
-    case "deform":
-      return (
-        <Display
-          draw={sign("xArm7 + XHAND1", "/ FEM", false, true)}
-          position={[-3.682, 1.582, -3.501]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          size={[1.14, 0.104]}
-        />
-      );
-    case "cimi":
-      return (
-        <>
-          <Display
-            draw={sign("CIMI", "/ CONTACT IMITATION")}
-            position={[-1.19, 3.85, -4.337]}
-            size={[1.83, 0.211]}
-          />
-          <Display draw={sign("LEAP Hand", "", true)} position={[-1.91, 2.54, -3.681]} size={[0.735, 0.095]} />
-          <Display draw={sign("Wuji Hand", "", true)} position={[-0.73, 2.54, -3.681]} size={[0.735, 0.095]} />
-        </>
-      );
-    case "zip":
-      return (
-        <Display
-          draw={sign("ZIP", "/ xArm7 + Wuji Hand")}
-          position={[5.316, 3.08, -1.68]}
-          rotation={[0, -Math.PI / 2, 0]}
-          size={[1.7, 0.19]}
-        />
-      );
-    default:
-      return null;
-  }
+  if (id !== "cimi") return null;
+  return (
+    <>
+      <Display
+        draw={instrumentPanel}
+        position={[1.139, 2.92, 5.87]}
+        rotation={[0, Math.PI, 0]}
+        size={[1.53, 0.79]}
+      />
+      <Display
+        draw={sign("LEAP Hand", "", true)}
+        position={[3.626, 1.62, 5.113]}
+        rotation={[0, Math.PI, 0]}
+        size={[0.86, 0.11]}
+      />
+      <Display
+        draw={sign("Wuji Hand", "", true)}
+        position={[2.405, 1.62, 5.113]}
+        rotation={[0, Math.PI, 0]}
+        size={[0.86, 0.11]}
+      />
+    </>
+  );
 }
 
 export default function Lab({ dark }: { dark: boolean }) {
@@ -117,8 +105,14 @@ export default function Lab({ dark }: { dark: boolean }) {
 
   return (
     <group>
-      <mesh position={[-2.1, 3.18, -4.75]}>
-        <planeGeometry args={[9.7, 4.95]} />
+      <Display
+        draw={() => drawing(data.find((m) => m.name === "cimi")!.userData.drawing)}
+        position={[3.48, 3.552, 7.496]}
+        rotation={[0, Math.PI, 0]}
+        size={[2.81, 1.405]}
+      />
+      <mesh position={[-0.62, 3.01, -4.81]}>
+        <planeGeometry args={[7.4, 3.7]} />
         <meshBasicMaterial map={sky} color={dark ? "#6080b4" : "#ffffff"} toneMapped={false} />
       </mesh>
       {parts.map(({ mesh, project }) =>

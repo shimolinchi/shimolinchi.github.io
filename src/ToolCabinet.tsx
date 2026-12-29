@@ -37,7 +37,12 @@ export default function ToolCabinet({ model }: { model: Mesh }) {
   return (
     <Hotspot id="toolrack">
       <Furniture model={model} />
-      <Display draw={pegboard} position={[-2.967, 1.454, -1.775]} size={[1.745, 0.856]} />
+      <Display
+        draw={pegboard}
+        position={[-3.15, 1.454, 7.47]}
+        rotation={[0, Math.PI, 0]}
+        size={[1.745, 0.856]}
+      />
     </Hotspot>
   );
 }

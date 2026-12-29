@@ -113,8 +113,7 @@ export function KeyboardAndMouse() {
   return (
     <PropModel
       url={PERIPHERALS_URL}
-      position={[0.025, 1.347, -0.535]}
-      rotation={[0.011, 0, 0]}
+      position={[0, 1.344, -0.535]}
       scale={1}
     />
   );

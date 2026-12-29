@@ -74,30 +74,33 @@ export function furniture({ add, box, tube, frame, shade, group }) {
   for (const z of [-1.7, -0.52]) slab(leg, 0.021, z, 0.207, 0.042, 0.184, 0.045, slate);
   shade(leg, 0.001, -1.11, 0.49, 1.72, 0.28);
   // Rounded desk mat, rear wiring grommet and flush power module.
-  slab(0.14, 1.341, -0.535, 1.545, 0.006, 0.575, 0.051, "#5a6679");
-  slab(-0.017, 1.34, -1.766, 0.494, 0.004, 0.093, 0.038, "#9d8268");
-  slab(-0.017, 1.342, -1.766, 0.431, 0.004, 0.054, 0.022, rubber);
-  slab(1.362, 1.34, -1.764, 0.389, 0.005, 0.104, 0.033, slate);
-  for (const x of [1.249, 1.321, 1.393]) slab(x, 1.343, -1.768, 0.041, 0.003, 0.015, 0.006, rubber);
-  slab(1.492, 1.343, -1.768, 0.041, 0.003, 0.014, 0.006, cyan);
+  slab(0, 1.341, -0.535, 1.778, 0.006, 0.575, 0.051, "#5a6679");
+  slab(0, 1.34, -1.766, 0.494, 0.004, 0.093, 0.038, "#9d8268");
+  slab(0, 1.342, -1.766, 0.431, 0.004, 0.054, 0.022, rubber);
+  slab(1.17, 1.34, -1.536, 0.389, 0.005, 0.104, 0.033, slate);
+  for (const x of [1.057, 1.129, 1.201]) slab(x, 1.343, -1.536, 0.041, 0.003, 0.015, 0.006, rubber);
+  slab(1.3, 1.343, -1.536, 0.041, 0.003, 0.014, 0.006, cyan);
   face(1.055, 1.224, -0.254, 0.336, 0.069, 0.091, 0.022, rubber);
   box(0.97, 1.225, -0.207, 0.072, 0.024, 0.004, "#45678b");
   for (let i = 0; i < 3; i++)
     tube([1.057 + i * 0.055, 1.225, -0.207], [1.057 + i * 0.055, 1.225, -0.201], 0.011, brushed, 0.011, 8);
 
   group("toolrack");
-  const cx = -2.967,
-    back = -1.806;
-  bank(cx, -1.453, 1.881, 0.78, [0.33, 0.262, 0.21], true);
-  slab(cx, 0.924, -1.441, 1.938, 0.03, 0.902, 0.079, slate);
-  slab(cx, 0.969, -1.441, 1.953, 0.061, 0.921, 0.083, maple);
-  face(cx, 1.477, back - 0.049, 1.908, 1.016, 0.098, 0.087, porcelain);
-  face(cx, 1.466, back + 0.013, 1.785, 0.908, 0.031, 0.056, slate);
-  // Forward lips keep light off the rear face, with clearance for the drill.
-  slab(cx, 1.925, back + 0.075, 1.85, 0.055, 0.285, 0.062, porcelain);
-  box(cx, 1.895, back + 0.172, 1.652, 0.012, 0.041, "#ffe6af");
-  for (const side of [-1, 1]) box(cx + side * 0.922, 1.457, back + 0.03, 0.06, 0.905, 0.138, porcelain, 0.018);
-  hangTools(cx, back + 0.03, { add, box, tube, face });
+  frame([-6.117, 0, 5.695], [0, Math.PI, 0], 1, () => {
+    const cx = -2.967,
+      back = -1.806;
+    bank(cx, -1.453, 1.881, 0.78, [0.33, 0.262, 0.21], true);
+    slab(cx, 0.924, -1.441, 1.938, 0.03, 0.902, 0.079, slate);
+    slab(cx, 0.969, -1.441, 1.953, 0.061, 0.921, 0.083, maple);
+    face(cx, 1.477, back - 0.049, 1.908, 1.016, 0.098, 0.087, porcelain);
+    face(cx, 1.466, back + 0.013, 1.785, 0.908, 0.031, 0.056, slate);
+    // Forward lips keep light off the rear face, with clearance for the drill.
+    slab(cx, 1.925, back + 0.075, 1.85, 0.055, 0.285, 0.062, porcelain);
+    box(cx, 1.895, back + 0.172, 1.652, 0.012, 0.041, "#ffe6af");
+    for (const side of [-1, 1])
+      box(cx + side * 0.922, 1.457, back + 0.03, 0.06, 0.905, 0.138, porcelain, 0.018);
+    hangTools(cx, back + 0.03, { add, box, tube, face });
+  });
 }
 
 // The six tools are built in front of the board, in local mounting planes.

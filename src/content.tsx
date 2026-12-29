@@ -10,7 +10,7 @@ export const PROFILE = {
 };
 
 export const LABELS: Record<Destination, string> = {
-  force: "CIMI-Force", agencode: "AGenCode", cimi: "CIMI", zip: "ZIP", deform: "DeformableDexGrasp",
+  rear: "实验室后区", agencode: "AGenCode", cimi: "CIMI", zip: "ZIP", deform: "DeformableDexGrasp",
   overview: "全景", person: "关于我", computer: "算法项目",
   notebook: "论文专利", trophy: "获奖经历", toolrack: "结构项目",
 };
@@ -20,6 +20,7 @@ export interface PanelItem {
   date?: string;
   title: string;
   description?: string;
+  sceneNote?: string;
   education?: { degree: string; detail: string }[];
   contribution?: string;
   links?: { label: string; href: string }[];
@@ -101,7 +102,7 @@ export const education = {
 export const research = {
   date: "研究方向",
   title: "灵巧操作与机器人学习",
-  description: "我在 Isaac Lab 中用强化学习训练机械臂和灵巧手协同抓取。在相同的物体布局下，我比较同一策略在有无障碍物信息时的抓取和放置表现。",
+  description: "我研究如何让灵巧手从人手示范和交互中学习，在狭小空间里抓取和操作物体。",
 };
 
 export const internship = {
@@ -122,43 +123,26 @@ export const patents = [
 export const PANELS: Record<Section, Panel> = {
   person: {
     title: PROFILE.name,
-    subtitle: "我在哈尔滨工业大学（深圳）攻读硕士学位，研究灵巧手设计与机器人学习，关注机器人如何在狭小空间内稳定抓取陌生物体。",
-    items: [
-      education, research,
-      { date: iros.date, ...hand },
-      {
-        date: "合作研究 · 共同作者 · arXiv 预印本",
-        title: "人手示范迁移与控制代码生成",
-        description: "CIMI 从人手示范中学习指尖接触轨迹，我负责项目代码整理。AGenCode 让编程智能体利用仿真反馈生成闭环控制程序。",
-        links: [
-          { label: "CIMI 论文", href: cimi.links[0].href },
-          { label: "AGenCode 论文", href: agencode.links[0].href },
-        ],
-      },
-      internship,
-    ],
+    subtitle: "我在哈尔滨工业大学（深圳）攻读硕士学位，曾参与灵巧手的机械结构设计、肌腱传动优化和样机测试。",
+    items: [education, research],
   },
   computer: {
     title: "算法项目",
     subtitle: "灵巧操作 · 强化学习 · 模仿学习",
     items: [
       {
-        project: "force", title: LABELS.force,
-        date: "指尖接触与力分布 · 概念演示",
-        description: "探头对准传感阵列，模拟指尖按压。左图用色点表示接触力从中心向外减弱，右图示意力随时间的变化。两图均由程序绘制。",
+        project: "cimi", title: "CIMI / CIMI-Force",
+        date: "人手示范迁移与指尖接触",
+        description: "我们为人手、LEAP 和 Wuji 设计了接触面形状及相机位置一致的指尖模块，让灵巧手从人手示范中学习拾取硬币和小方块。",
+        sceneNote: "右侧屏幕为 CIMI-Force 的指尖接触力示意图。",
+        contribution: cimi.contribution,
+        links: [...cimi.links, {label: "硬件设计", href: "https://github.com/ariszxxu/CIMI/tree/main/assets/thirdparty/leap_hand/fingereye_mesh"}],
       },
       {
         project: "agencode", title: LABELS.agencode,
         date: "控制代码生成 · " + agencode.date,
         description: "编程智能体根据仿真反馈修正闭环控制代码，执行时无需调用大模型。论文报告，XHand 在 18,200 个未参与开发的仿真样例上抓取成功率为 98.95%。",
         links: agencode.links,
-      },
-      {
-        project: "cimi", title: LABELS.cimi,
-        date: "人手示范迁移 · " + cimi.date,
-        description: "人手和机器人使用相同几何形状的指尖模块。CIMI 从人手示范中学习接触轨迹，让 LEAP 和 Wuji 灵巧手学会拾取硬币和小方块。",
-        contribution: cimi.contribution,
-        links: cimi.links,
       },
       {
         project: "zip", title: LABELS.zip,
