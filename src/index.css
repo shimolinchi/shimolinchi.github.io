@@ -592,7 +592,7 @@ noscript p { margin-top: 1em; }
 .ft-views [aria-pressed="true"] { background: #42454d; color:#fff; }
 .ft-legend { gap:16px; color:#e3e4eb; font-size: .86rem; }
 .ft-legend span { display:flex; align-items:center; gap:7px; }
-.ft-legend span::before { content:""; width:10px; height:10px; border-radius:50%; background:#ff822b; }
+.ft-legend span::before { content:""; width:10px; height:10px; border-radius:50%; background:#187eff; }
 .ft-legend span:last-child::before { background:#bd76ff; }
 .ft-viewport { display:grid; place-items:center; position:relative; aspect-ratio:768/424; overflow:hidden; background:#19242d; border-radius:12px; }
 .ft-viewport img { position:absolute; left:0; top:0; width:500%; height:400%; max-width:none; pointer-events:none; }

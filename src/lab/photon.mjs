@@ -33,13 +33,20 @@ function marker(role, { frame, box, add }) {
   const size = wide ? 62.5 : 19;
   const cell = (wide ? 26.3 : 14.82) / 8;
   const sides = wide ? wrist : fingers[role].map((code) => [code]);
-  const rotations = [
-    [0, 0, 0],
-    [0, -Math.PI / 2, 0],
-    [-Math.PI / 2, 0, 0],
-    [0, Math.PI / 2, 0],
-    [0, Math.PI, 0],
-  ];
+  const rotations = wide
+    ? [
+        [0, 0, 0],
+        [0, -Math.PI / 2, 0],
+        [-Math.PI / 2, 0, 0],
+        [0, Math.PI / 2, 0],
+        [0, Math.PI, 0],
+      ]
+    : [
+        [0, 0, 0],
+        [0, -Math.PI / 2, -Math.PI / 2],
+        role === "index" ? [Math.PI / 2, 0, 0] : [-Math.PI / 2, 0, Math.PI],
+        [0, Math.PI, 0],
+      ];
   box(0, 0, 0, size, size, size, porcelain, wide ? 1.2 : 0.45);
   sides.forEach((face, i) => {
     frame([0, 0, 0], rotations[i], 1, () => {
@@ -71,69 +78,305 @@ function marker(role, { frame, box, add }) {
   });
 }
 
-// Millimetre-scale approximations of the outer envelopes, not print files.
-function sleeve(role, tools) {
-  const thumb = role === "thumb";
-  const { frame, box, add, tube } = tools;
-  const width = thumb ? 46.9 : 45.5;
-  const h = thumb ? 25.2 : 22.2;
-  const d = thumb ? 39.5 : 35;
-  const bore = thumb ? 10.7 : 9.1;
-  const paint = thumb ? "#c47655" : role === "index" ? "#449989" : "#8c9dac";
-  const half = width / 2;
-  // Leave the mounting bore open from front to back.
-  const section = new T.Shape();
-  section.moveTo(-half + 3, 0);
-  section.lineTo(half - 4, 0);
-  section.quadraticCurveTo(half, 0, half, 4);
-  section.lineTo(half, h - 5);
-  section.lineTo(half - 5, h);
-  section.lineTo(-half + 4, h);
-  section.quadraticCurveTo(-half, h, -half, h - 4);
-  section.lineTo(-half, 3);
-  section.closePath();
+// Photon v1, in mm. The origin is the centre of the contact plane. +Z
+// points out of the finger opening, +Y away from the contact surface.
+// The three narrow thimbles share a shell but have different marker mounts.
+const white = "#fafaf9";
+const ceramic = "#e9ebee";
+const titanium = "#939da7";
+const seat = "#535e68";
+
+function outline(points) {
+  return new T.Shape(points.map(([u, v]) => new T.Vector2(u, v)));
+}
+
+// A side profile swept across the finger. Leave the mouth open so the
+// perforated front and the tapered liner can meet the same rim.
+function sidePlate({ add }, yz, x0, x1, finish, lip = 0.35, opening) {
+  const shape = outline(yz.map(([y, z]) => [-z, y]));
+  const g = new T.ExtrudeGeometry(shape, {
+    depth: x1 - x0 - 2 * lip,
+    bevelEnabled: true,
+    bevelSize: lip,
+    bevelThickness: lip,
+    bevelSegments: 1,
+  });
+  if (opening) {
+    const { normal, position } = g.attributes;
+    const keep = [];
+    const bounds = new T.Box3();
+    const vertex = new T.Vector3();
+    for (let i = 0; i < normal.count; i += 3) {
+      if (normal.getX(i) > -0.999) keep.push(i, i + 1, i + 2);
+      else for (let j = i; j < i + 3; j++) bounds.expandByPoint(vertex.fromBufferAttribute(position, j));
+    }
+    g.setIndex(keep);
+    const { min, max } = bounds;
+    const left = x0 + lip + min.z,
+      right = x0 + lip + max.z;
+    const face = outline([
+      [left, min.y],
+      [right, min.y],
+      [right, max.y],
+      [left, max.y],
+    ]);
+    face.holes.push(opening);
+    add(new T.ShapeGeometry(face, linerSides / 2), finish, [0, 0, -min.x]);
+  }
+  add(g, finish, [x0 + lip, 0, 0], [0, Math.PI / 2, 0]);
+}
+
+const linerSides = 24;
+function thimble(thumb, tools) {
+  const { add } = tools;
+  const w = thumb ? 12 : 10.5;
+  const z = thumb ? 26.64 : 23.3;
+  const y = thumb ? 16 : 15;
+  const rx = thumb ? 11.1 : 9.4;
+  const ry = thumb ? 10.55 : 8.4;
+  const top = thumb ? 33.04 : 30.1;
+  const back = thumb ? -3.46 : -5.26;
+  const seam = thumb ? 8.55 : 6.87;
+  const tail = thumb ? 13.86 : 12.2;
+  const edge = 0.46;
+  const front = z - edge;
+  const side = [
+    [-1.6, front],
+    [top, front],
+    [top, back],
+    [seam, thumb ? -10.8 : -10.35],
+    [seam, tail],
+    [2.65, tail],
+    [2.65, tail + 1.6],
+    [-2.7, z - 4.7],
+    [-2.7, z - 1.35],
+  ];
   const hole = new T.Path();
-  hole.absarc(0, h / 2, bore, 0, Math.PI * 2, true);
-  section.holes.push(hole);
-  add(
-    new T.ExtrudeGeometry(section, {
-      depth: d - 1,
-      curveSegments: 10,
-      bevelEnabled: true,
-      bevelSegments: 1,
-      bevelSize: 0.45,
-      bevelThickness: 0.45,
-    }),
-    paint,
-    [0, 0, -d / 2 + 0.5],
+  const n = linerSides;
+  hole.absellipse(0, y, rx + 0.29, ry + 0.29, 0, Math.PI * 2, true);
+  sidePlate(tools, side, -w, w, white, edge, hole);
+
+  // The lining follows the measured, off-centre oval sections. Rib spacing
+  // is 2 mm. Build the rings into a single surface, including the blind end.
+  const sections = thumb
+    ? [
+        [0, 16, 11.1, 10.55],
+        [4, 15.92, 10.42, 9.94],
+        [8, 16.36, 10, 8.84],
+        [12, 16.71, 9.32, 8.33],
+        [16, 17.05, 8.62, 7.86],
+        [20, 17.52, 7.7, 7.12],
+        [24, 18.67, 6.32, 5.61],
+        [28, 19.44, 4.94, 4.53],
+      ]
+    : [
+        [0, 15, 9.4, 8.4],
+        [4, 15.1, 8.94, 7.84],
+        [8, 15.59, 8.68, 7.48],
+        [12, 15.95, 8.24, 7.14],
+        [16, 16.11, 7.76, 6.95],
+        [20, 16.58, 7.11, 6.02],
+        [24, 16.9, 5.8, 4.25],
+      ];
+  const vertices = [],
+    indices = [];
+  function ring(depth, cy, a, b) {
+    const first = vertices.length / 3;
+    for (let i = 0; i < n; i++) {
+      const angle = (i * Math.PI * 2) / n;
+      vertices.push(a * Math.cos(angle), cy + b * Math.sin(angle), z - depth);
+      if (!first) continue;
+      const u = first + i,
+        v = first + ((i + 1) % n);
+      indices.push(u - n, v - n, u, u, v - n, v);
+    }
+  }
+  ring(0, y, rx + 0.29, ry + 0.29);
+  ring(0.34, y, rx, ry);
+  for (let k = 1; k < sections.length; k++) {
+    const prev = sections[k - 1],
+      next = sections[k];
+    for (const [d, ridge] of [
+      [1.75, 0.48],
+      [2, 0],
+      [3.75, 0.48],
+      [4, 0],
+    ]) {
+      const [depth, cy, a, b] = prev.map((p, i) => T.MathUtils.lerp(p, next[i], d / 4));
+      ring(depth, cy, a - ridge, b - ridge);
+    }
+  }
+  const [end, cy] = sections.at(-1);
+  const centre = vertices.length / 3;
+  vertices.push(0, cy, z - end - 1);
+  for (let i = 0; i < n; i++) indices.push(centre - n + i, centre - n + ((i + 1) % n), centre);
+  const liner = new T.BufferGeometry();
+  liner.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+  liner.setIndex(indices);
+  liner.computeVertexNormals();
+  const shade = new T.Color(white).toArray();
+  add(liner, (p) => {
+    const depth = z - p.z;
+    const rib = Math.round(depth * 4) % 8 === 7 ? 1 : 0.73;
+    const value = depth < 0.1 ? 0.56 : rib * (0.18 + 0.79 * Math.max(0, 1 - depth / end));
+    return shade.map((c) => c * value);
+  });
+
+  // Sloping shoulders either side of the notch at the back of the finger.
+  const rise = thumb ? 41.94 : 40.54;
+  const crest = thumb ? 22.6 : 19.97;
+  const fin = [
+    [top + 0.05, back + 0.45],
+    [rise - 0.45, crest],
+    [rise - 0.51, crest + 0.53],
+    [top + (thumb ? 0.7 : 3.6), front],
+    [top + 0.05, front],
+  ];
+  for (const left of [false, true])
+    sidePlate(tools, fin, left ? -w + 0.08 : 5.5, left ? -5.5 : w - 0.08, white, 0.39);
+  sidePlate(
+    tools,
+    [
+      [top, back + 0.58],
+      [rise - 2.1, crest - 5.4],
+      [top, crest - 5.4],
+    ],
+    -5.53,
+    5.53,
+    ceramic,
+    0.18,
   );
-  for (const z of [d / 2, -d / 2]) {
-    add(new T.TorusGeometry(bore + 0.47, 0.7, 5, 24), alloy, [0, h / 2, z]);
+  tools.tube([-5.6, rise - 4.85, crest - 0.9], [5.6, rise - 4.85, crest - 0.9], 1.25, titanium, 1.25, 12);
+
+  // Rolled contact shoe and the relieved heel under the finger opening.
+  const r = w + 1;
+  const length = thumb ? 26.72 : 23.4;
+  const pad = outline([
+    [-r, seam - 0.65],
+    [-r, seam - 2.48],
+    [-r + 0.85, seam - 3.69],
+    [-r + 3.1, 1.47],
+    [-r + 5.2, 0.47],
+    [-3.6, 0.07],
+    [3.6, 0.07],
+    [r - 5.2, 0.47],
+    [r - 3.1, 1.47],
+    [r - 0.85, seam - 3.69],
+    [r, seam - 2.48],
+    [r, seam - 0.65],
+  ]);
+  add(
+    new T.ExtrudeGeometry(pad, {
+      depth: length - 0.54,
+      bevelThickness: 0.27,
+      bevelSize: 0.21,
+      bevelSegments: 1,
+    }),
+    ceramic,
+    [0, 0, -length / 2 + 0.27],
+  );
+  tools.box(0, seam - 0.26, 0, 2 * w - 1, 0.79, length - 1.4, titanium, 0.28);
+  sidePlate(
+    tools,
+    [
+      [0.05, z - 2],
+      [-2.7, z - 1.8],
+      [-4.81, z - 4.46],
+      [-4.76, z - 6.31],
+      [0.78, tail + 0.23],
+      [3.35, tail + 0.23],
+    ],
+    -w + 2.25,
+    w - 2.25,
+    ceramic,
+    0.24,
+  );
+}
+
+function sleeve(role, tools) {
+  const { frame, tube, box } = tools;
+  const thumb = role === "thumb";
+  const extended = role === "middle" || role === "ring";
+  const side = thumb || role === "ring" ? 1 : -1;
+  const w = thumb ? 12 : 10.5;
+  thimble(thumb, tools);
+
+  // The two longer marker arms are handed. Their bases share the same
+  // screw pattern as the short index mount.
+  const bracket = extended
+    ? [
+        [2.91, 17.5],
+        [24.91, 8.93],
+        [27.27, 9.01],
+        [61.72, 25.09],
+        [68.59, 41.72],
+        [57.5, 46.31],
+        [53.41, 36.41],
+        [25.33, 23.3],
+        [4, 23.3],
+        [1.55, 22],
+        [1.1, 19.48],
+      ]
+    : thumb
+      ? [
+          [9.59, 14.66],
+          [7.88, 16.18],
+          [7.69, 18.68],
+          [13.5, 26.64],
+          [32.5, 26.64],
+          [32.5, 7.64],
+          [13.5, 7.64],
+          [12.31, 11.93],
+        ]
+      : [
+          [3.03, 23.3],
+          [29.5, 23.3],
+          [29.5, 4.3],
+          [10.5, 4.3],
+          [9.96, 8.33],
+          [8.37, 12.07],
+          [5.84, 15.26],
+          [1.25, 19.1],
+          [1.09, 21.04],
+          [1.49, 21.94],
+        ];
+  sidePlate(tools, bracket, side * w - (side < 0 ? 5 : 0), side * w + (side > 0 ? 5 : 0), white);
+  for (const sign of [-1, 1]) {
+    const x = sign * (w + (sign === side ? 5 : 0));
+    const bolts = thumb
+      ? [
+          [27.73, 12.73],
+          [29, 23.64],
+          [sign === side ? 10.5 : 2, sign === side ? 17.5 : 23.64],
+        ]
+      : [
+          [26, 11.73],
+          [26, 20.3],
+          [4, 20.3],
+        ];
+    for (const [h, d] of bolts) {
+      tube([x - sign * 0.06, h, d], [x + sign * 0.14, h, d], 1.87, seat, 1.64, 10);
+      tube([x + sign * 0.14, h, d], [x + sign * 0.22, h, d], 1.45, titanium, 1.35, 10);
+      tube([x + sign * 0.22, h, d], [x + sign * 0.32, h, d], 0.79, graphite, 0.79, 6);
+    }
   }
-  const inner = bore - 1.05;
-  for (const z of [d / 2, -d / 2]) {
-    add(new T.RingGeometry(inner, bore + 0.18, 24), rubber, [0, h / 2, z], [0, z > 0 ? 0 : Math.PI, 0]);
+
+  // Transform from the tag cube's axes to the contact-plane frame.
+  const pose = new T.Matrix4().makeBasis(
+    new T.Vector3(0, 0, -1),
+    new T.Vector3(1, 0, 0),
+    new T.Vector3(0, -1, 0),
+  );
+  if (extended) {
+    pose.multiply(new T.Matrix4().makeRotationZ(Math.PI / 4));
+    pose.premultiply(new T.Matrix4().makeRotationX(-Math.asin(0.3821)));
   }
-  const lining = new T.CylinderGeometry(inner, inner, d, 24, 1, true);
-  // Look into the opening, so the liner faces the bore rather than the case.
-  const indices = lining.index.array;
-  for (let i = 0; i < indices.length; i += 3) [indices[i], indices[i + 2]] = [indices[i + 2], indices[i]];
-  const normals = lining.attributes.normal;
-  for (let i = 0; i < normals.count; i++)
-    normals.setXYZ(i, -normals.getX(i), -normals.getY(i), -normals.getZ(i));
-  add(lining, rubber, [0, h / 2, 0], [Math.PI / 2, 0, 0]);
-  // A dark contact pad, metallic sensor inset and two screw seats.
-  const sign = thumb ? -1 : 1;
-  box(sign * half, h / 2, -1, 1.4, h * 0.71, d * 0.74, rubber, 0.6);
-  box(-sign * 15, h / 2, d / 2, 5.2, 8.5, 1.1, graphite, 0.5);
-  box(-sign * 15, h / 2, d / 2 + 0.55, 3.25, 5, 0.32, alloy);
-  for (const x of [-17, 17]) {
-    tube([x, h - 1.5, -7], [x, h + 0.48, -7], 1.62, graphite, 1.62, 10);
-    tube([x, h + 0.48, -7], [x, h + 0.64, -7], 0.87, alloy, 0.87, 8);
-  }
-  box(0, h + 1, 4.1, 29, 2.9, 22, graphite, 1);
-  box(0, h + 3, 4.1, 24, 1.8, 20, alloy, 0.8);
-  frame([0, h + 13.35, 4.1], [0, 0, 0], 1, () => marker(role, tools));
+  const centre = extended ? [0, 64.85, 48.38] : thumb ? [26.5, 23, 17.14] : [-25, 20, 13.8];
+  frame(centre, new T.Quaternion().setFromRotationMatrix(pose), 1, () => {
+    if (role === "ring") box(12.98, -2, 0, 7, 15, 12, white, 0.42);
+    if (role === "middle") box(2, -12.98, 0, 15, 7, 12, white, 0.42);
+    marker(role, tools);
+  });
 }
 
 function acquisitionRig(tools) {
@@ -236,28 +479,45 @@ function acquisitionRig(tools) {
       1.35,
     );
   });
-  // Arrange the four independent sensor modules on a single arced fixture.
-  // The neutral housings have no recorded force channels in this excerpt.
+  // The contact shoes sit on inclined rests. The cables enter the rear
+  // slope of each housing, independently of its marker position.
   for (const [role, x, z, turn, cable] of [
-    ["ring", -78, 82, 0.39, -30],
-    ["middle", -21, 115, 0.2, -10],
-    ["index", 39, 119, -0.115, 10],
-    ["thumb", 103, 93, -0.53, 30],
+    ["ring", -86, 85, -0.79, -30],
+    ["middle", -36, 106, 0.44, -10],
+    ["index", 33, 111, 0.22, 10],
+    ["thumb", 100, 89, 0.17, 30],
   ]) {
     const pivot = new T.Vector3(cable, 107, 31).applyAxisAngle(new T.Vector3(0, 1, 0), yaw);
-    const socket = [x - 16 * Math.sin(turn), 22, z - 16 * Math.cos(turn)];
     const outlet = [pivot.x, 100, pivot.z + 5];
+    const pitch = -0.26;
+    const position = new T.Vector3(x, 9.3, z);
+    const rotation = new T.Quaternion().setFromEuler(new T.Euler(pitch, turn, 0, "YXZ"));
+    const entry = (y, d) => new T.Vector3(0, y, d).applyQuaternion(rotation).add(position).toArray();
+    const socket = entry(11, -9);
+    const plug = entry(12.5, -14.5);
     tube(pivot.toArray(), outlet, 2.16, trim, 1.96, 8);
     ribbon(
-      [outlet, [cable * 0.64 - 12, 82, 43], [x * 0.6 - 4, 61, z - 32], [socket[0], 43, socket[2] - 13], socket],
+      [outlet, [cable * 0.64 - 12, 82, 43], [x * 0.6 - 4, 61, z - 32], [plug[0], 33, plug[2] - 12], plug],
       1.32,
     );
-    tube([socket[0], 25, socket[2] - 1], socket, 2.5, trim, 2.6);
-
+    tube(socket, plug, 2.28, seat, 1.8, 10);
     frame([x, 0, z], [0, turn, 0], 1, () => {
-      box(0, 3.2, 0, 47, 6.4, 41, graphite, 2);
-      frame([0, 6.85, 0], [0, 0, 0], 1, () => sleeve(role, tools));
+      box(0, 2.2, 3, 35, 4.4, 38, graphite, 1.55);
+      sidePlate(
+        tools,
+        [
+          [4, -10],
+          [6.38, -10],
+          [12.26, 12],
+          [4, 12],
+        ],
+        -9,
+        9,
+        trim,
+        0.24,
+      );
     });
+    frame(position.toArray(), rotation, 1, () => sleeve(role, tools));
   }
 }
 
