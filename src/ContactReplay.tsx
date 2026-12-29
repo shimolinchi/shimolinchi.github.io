@@ -120,6 +120,7 @@ export default function ContactReplay() {
           className="ft-viewport"
           role="img"
           aria-label={views[view].name + "，第 " + (index + 1) + " 帧，共 " + times.length + " 帧"}
+          aria-description="实线为已走过的轨迹，虚线为后续轨迹，箭头表示受力和力矩方向。"
         >
           {!ready && <span role="status">{failed ? "回放未能加载，请切换视角重试" : "正在载入回放…"}</span>}
           <img
@@ -170,7 +171,6 @@ export default function ContactReplay() {
             {(times[index] / 1000).toFixed(2)} s · {index + 1} / {times.length}
           </output>
         </div>
-        <p>本段记录手背与双指位姿。实线为已走过的轨迹，虚线为后续轨迹，箭头表示受力和力矩方向。</p>
       </div>
     </dialog>
   );

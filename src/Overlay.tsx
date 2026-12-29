@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, type MouseEvent } from "react";
 import {
   ChevronLeft, ChevronRight, CirclePlay, Scan, ArrowUpRight, BookOpen, Box, Rotate3D, Cpu,
-  Download, FileText, Github, Mail, GraduationCap, Maximize2, Minimize2, Monitor, Mouse,
+  Download, FileText, Github, Mail, GraduationCap, Maximize2, Minimize2, Monitor,
   PanelRightClose, PanelRightOpen, Shapes, Trophy, UserRound, Wrench,
 } from "lucide-react";
-import { LABELS, PANELS, PROFILE } from "./content";
+import { LABELS, PROFILE } from "./content";
+import { highlights } from "./highlights";
 import { GUIDED_FOCUSES, PROJECTS, projectAt, navigationFocus, useStore, type Destination, type Section } from "./store";
 import type useTheme from "./useTheme";
 import ViewModeControls from "./ViewModeControls";
@@ -67,28 +68,24 @@ function Navigation() {
 
 function Resume({ section, staticPreview }: { section: Section; staticPreview: boolean }) {
   const focus = useStore((s) => s.focus);
-  const panel = PANELS[section];
   const setReplayOpen = useStore(s=>s.setReplayOpen);
   const person = section === "person";
   return (
     <div className="resume">
-      <header className="intro">
-        <h1 aria-live="polite">{panel.title}{person && <span lang="en">{PROFILE.nameEn}</span>}</h1>
-        {person && (
+      {person && (
+        <header className="intro">
+          <h1>{PROFILE.name}<span lang="en">{PROFILE.nameEn}</span></h1>
           <div className="contact">
             <a href={`mailto:${PROFILE.email}`}><Mail aria-hidden />{PROFILE.email}</a>
-            <a href={`https://github.com/${PROFILE.github}`} target="_blank" rel="noreferrer">
-              <Github aria-hidden />{PROFILE.github}<ArrowUpRight aria-hidden />
+            <a href={`https://github.com/${PROFILE.github}`} target="_blank" rel="noreferrer"
+              aria-label={`GitHub · ${PROFILE.github}`} title={`GitHub · ${PROFILE.github}`}>
+              <Github aria-hidden /><span>{PROFILE.github}</span><ArrowUpRight aria-hidden />
             </a>
           </div>
-        )}
-        <p>{panel.subtitle}</p>
-        {section === "computer" && !staticPreview && (
-          <p className="project-hint"><Scan aria-hidden />选择项目查看实验位，可用左右方向键切换</p>
-        )}
-      </header>
+        </header>
+      )}
       <ul className="entries">
-        {panel.items.map((item, i) => {
+        {highlights[section].map((item, i) => {
           const Icon = person ? personalIcons[i] ?? UserRound
             : section === "notebook" ? FileText : section === "computer" ? Cpu : icons[section];
           const links = item.links ?? [];
@@ -99,10 +96,9 @@ function Resume({ section, staticPreview }: { section: Section; staticPreview: b
                 <Icon aria-hidden />
               </span>
               <div>
-                {item.date && <span className="entry-meta">{item.date}</span>}
                 <h2>{item.project ? (
                   <a href={`#${item.project}`} className="project-link"
-                    aria-label={staticPreview ? `查看 ${item.title} 介绍` : `前往 ${item.title} 实验位`}
+                    aria-label={staticPreview ? `选择 ${item.title}` : `前往 ${item.title} 实验位`}
                     aria-keyshortcuts="ArrowLeft ArrowRight"
                     aria-current={projectAt(focus) === item.project ? "location" : undefined}
                     onClick={(event) => item.project && follow(event, item.project)}>
@@ -132,9 +128,6 @@ function Resume({ section, staticPreview }: { section: Section; staticPreview: b
                     </button>
                   </div>
                 )}
-                {item.description && <p>{item.description}</p>}
-                {item.sceneNote && <p>{item.sceneNote}</p>}
-                {item.contribution && <p className="contribution"><strong>我的工作</strong>{item.contribution}</p>}
                 {links.length > 0 && (
                   <div className="entry-links">
                     {links.map(({ label, href }) => (
@@ -155,7 +148,6 @@ function Resume({ section, staticPreview }: { section: Section; staticPreview: b
 
 export default function Overlay({ staticPreview, theme }: { staticPreview: boolean; theme: ReturnType<typeof useTheme> }) {
   const focus = useStore((s) => s.focus);
-  const mode = useStore((s) => s.viewMode);
   const panel = useStore((s) => s.panelMode);
   const setPanel = useStore((s) => s.setPanelMode);
   const replayOpen = useStore(s=>s.replayOpen);
@@ -271,19 +263,14 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
         </header>
       )}
       <div className="navigation">
-        {!fullscreen && !staticPreview && (page === "overview" || mode === "free") && (
-          <p className="hint">
-            <Mouse aria-hidden />
-            {mode === "free" ? "中键旋转 · 滚轮缩放 · 左键平移" : "蓝色标记探索算法项目 · 滚动切换视角"}
-          </p>
-        )}
         <Navigation />
       </div>
       <article className="panel" aria-label="个人简历">
         <header className="panel-tools">
           {!collapsed && (
             <>
-              <div className="section-label">
+              <div className="section-label" role={section === "person" ? undefined : "heading"}
+                aria-level={section === "person" ? undefined : 1}>
                 <Icon aria-hidden />
                 <span className="long-label">{section === "person" ? "个人简介" : LABELS[section]}</span>
                 <span className="short-label">{mobileLabels[GUIDED_FOCUSES.indexOf(section)]}</span>
@@ -307,7 +294,7 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
             {collapsed ? <PanelRightOpen aria-hidden /> : <PanelRightClose aria-hidden />}
           </button>
         </header>
-        <div id="resume" ref={scroll} hidden={collapsed} tabIndex={0} role="region" aria-label={PANELS[section].title}>
+        <div id="resume" ref={scroll} hidden={collapsed} tabIndex={0} role="region" aria-label={section === "person" ? PROFILE.name : LABELS[section]}>
           <Resume section={section} staticPreview={staticPreview} />
         </div>
       </article>

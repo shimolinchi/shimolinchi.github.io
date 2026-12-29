@@ -20,7 +20,6 @@ export interface PanelItem {
   date?: string;
   title: string;
   description?: string;
-  sceneNote?: string;
   education?: { degree: string; detail: string }[];
   contribution?: string;
   links?: { label: string; href: string }[];
@@ -32,7 +31,7 @@ export interface Panel {
   items: PanelItem[];
 }
 
-const iros = {
+export const iros = {
   date: "IROS 2026 · 第一作者",
   title: "Design of an Integrated 3D-Printed Hand with Variable Cross-Section Tendon Transmission for Dexterous Manipulation",
   links: [
@@ -45,7 +44,7 @@ export const hand = {
   description: "将肌腱传动集成到一体化打印的手指中。我负责手指机构设计、传动参数优化、样机装配与结构测试。",
   links: iros.links,
 };
-const agencode = {
+export const agencode = {
   date: "arXiv 预印本 · 共同作者（第五作者）",
   title: "AGenCode: Agents Synthesize Generalizable Low-Level Code Policies for Dexterous Manipulation and Humanoid Control",
   links: [
@@ -53,7 +52,7 @@ const agencode = {
     { label: "项目主页", href: "https://agencodeweb.github.io/" },
   ],
 };
-const cimi = {
+export const cimi = {
   date: "arXiv 预印本 · 共同作者（第四作者）",
   title: "Contact Imitation Interface: Transferring Dexterous Skills by Showing How Contact Unfolds",
   contribution: "负责 CIMI 项目代码整理。",
@@ -62,13 +61,13 @@ const cimi = {
     { label: "项目主页", href: "https://nus-lins-lab.github.io/CIMIWeb/" },
   ],
 };
-const teleoperation = [
+export const teleoperation = [
   { label: "视觉遥操作", href: "https://github.com/shimolinchi/VisionTracker" },
   { label: "手套遥操作", href: "https://github.com/shimolinchi/GloveTracker" },
 ];
 
 function grantedPatent(title: string, application: string, document: string,
-  filed: string, published: string, granted: string): PanelItem {
+  filed: string, published: string, granted: string) {
   return {
     date: "发明专利 · 已授权",
     title,
@@ -113,13 +112,24 @@ export const internship = {
 };
 
 export const papers: PanelItem[] = [{ ...iros, description: hand.description }, agencode, cimi];
-export const patents = [
+export const granted = [
   grantedPatent("基于双路径环的多模态大模型具身感知方法及系统", "202610027084.0", "121505241", "2026.01.09", "2026.02.10", "2026.03.31"),
   grantedPatent("一种差分舵轮及小车", "202311207564.8", "117104334", "2023.09.19", "2023.11.24", "2026.07.17"),
+];
+export const patents = [
+  ...granted,
   handApplication("202610548541.0", "一体化 3D 打印灵巧手指与运动学建模", 16),
   handApplication("202610548369.9", "变截面驱动与 3D 打印五指灵巧手", 17),
 ];
 
+export const hardware = { label: "硬件设计", href: "https://github.com/ariszxxu/CIMI/tree/main/assets/thirdparty/leap_hand/fingereye_mesh" };
+export const zipLinks = [
+  { label: "项目主页", href: "https://zip-rss.pages.dev/" },
+  { label: "训练过程", href: "https://zip-rss.pages.dev/#learning" },
+];
+export const challengeResults = { label: "组委会公示（按作品列示）", href: "https://www.tiaozhanbei.net/article/15822/" };
+
+// Full entries for the downloadable résumé. The sidebar uses highlights.ts.
 export const PANELS: Record<Section, Panel> = {
   person: {
     title: PROFILE.name,
@@ -134,9 +144,8 @@ export const PANELS: Record<Section, Panel> = {
         project: "cimi", title: "CIMI / CIMI-Force",
         date: "人手示范迁移与指尖接触",
         description: "我们为人手、LEAP 和 Wuji 设计了接触面形状及相机位置一致的指尖模块，让灵巧手从人手示范中学习拾取硬币和小方块。",
-        sceneNote: "CIMI-Force 数采设备由手背相机支架、定位方块和四个指端测力模块组成。回放展示手背、食指和拇指的运动及双指受力。",
         contribution: cimi.contribution,
-        links: [...cimi.links, {label: "硬件设计", href: "https://github.com/ariszxxu/CIMI/tree/main/assets/thirdparty/leap_hand/fingereye_mesh"}],
+        links: [...cimi.links, hardware],
       },
       {
         project: "agencode", title: LABELS.agencode,
@@ -149,10 +158,7 @@ export const PANELS: Record<Section, Panel> = {
         date: "大规模物理交互预训练与零样本操作",
         description: "ZIP 在仿真中用多达 10 万个物体练习抓取、推动和转动。面对新任务，策略根据目标位姿控制机械臂和灵巧手，无需微调。",
         contribution: "参与目标条件强化学习策略的训练与评估，覆盖杂乱桌面、容器和柜体场景，并对比有无障碍物观测时的操作表现。",
-        links: [
-          { label: "项目主页", href: "https://zip-rss.pages.dev/" },
-          { label: "训练过程", href: "https://zip-rss.pages.dev/#learning" },
-        ],
+        links: zipLinks,
       },
       {
         project: "deform", title: LABELS.deform,
@@ -174,7 +180,7 @@ export const PANELS: Record<Section, Panel> = {
     items: [
       { date: "2026", title: "VEX 世界锦标赛参赛资格" },
       { date: "2025", title: "第十九届“挑战杯”全国大学生课外学术科技作品竞赛“人工智能+”专项赛二等奖",
-        links: [{ label: "组委会公示（按作品列示）", href: "https://www.tiaozhanbei.net/article/15822/" }] },
+        links: [challengeResults] },
       { date: "2025", title: "第二届珠海国际灵巧操作挑战赛生产赛道优胜奖" },
       { date: "2024", title: "VEX 世界锦标赛十六强" },
       { date: "2024", title: "第七届中国高校智能机器人创意大赛全国一等奖、最佳创意奖" },
