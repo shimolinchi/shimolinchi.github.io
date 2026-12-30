@@ -64,8 +64,15 @@ def check_loading(browser, url):
     assert not {"shenzhen.webp", "screen.webp", "workspace-4k.webp"}.intersection(files)
     page.locator('.dock [href="#overview"]').click()
     expect(page.locator('canvas[data-room="overview"]')).to_be_visible(timeout=30000)
+    expect(page.locator(".marker, .lucide-plus")).to_have_count(0)
+    assert page.locator(".scene-shortcuts button").evaluate_all(
+        "items => items.every(el => getComputedStyle(el).pointerEvents === 'none')"
+    )
     assert all(any(f.startswith(model) for f in files) for model in desk), files
     assert "workspace-4k.webp" not in files
+    # Pick the seated figure in the 1360 x 820 overview via the mesh itself.
+    page.mouse.click(610, 422)
+    expect(page).to_have_url(url + "#person")
     page.goto(url + "#computer")
     page.wait_for_function("performance.getEntriesByType('resource').some(r=>r.name.endsWith('workspace-4k.webp'))")
     assert files.count("workspace-4k.webp") == 1
@@ -159,8 +166,10 @@ def check_desktop(browser, url):
     page.locator('.dock [href="#overview"]').click()
     page.get_by_role("button", name="转到后区").click()
     expect(page).to_have_url(url + "#rear")
-    expect(page.locator('[data-destination="toolrack"]')).to_be_visible()
-    page.locator('[data-destination="cimi"]').press("Enter")
+    expect(page.locator('canvas[data-room="rear"]')).to_be_visible()
+    expect(page.locator(".marker, .lucide-plus")).to_have_count(0)
+    shortcut = page.locator('[data-destination="cimi"]')
+    shortcut.press("Enter")
     expect(page.locator(".selected-project .project-link")).to_be_focused()
     for project in (*PROJECTS[1:], "cimi"):
         page.keyboard.press("ArrowRight")

@@ -95,7 +95,7 @@ a:active, button:active { transform: scale(.96); }
 }
 .stage { top: 0; bottom: var(--bottom); container-type: size; }
 .poster { position: absolute; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-/* Keep the poster and marker positions in sync until the first WebGL frame. */
+/* Fill the surrounding area until the first WebGL frame. */
 .stage:not(:has(.is-ready)) { overflow: hidden; }
 .stage:not(:has(.is-ready))::before {
   content: "";
@@ -107,60 +107,28 @@ a:active, button:active { transform: scale(.96); }
 :root[data-theme="dark"] .poster { filter: brightness(.62) saturate(.83); }
 :root[data-theme="dark"] .stage::before { filter: blur(18px) brightness(.62); }
 .stage:has(.is-ready) .poster { visibility: hidden; }
-.markers {
+.scene-shortcuts {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  translate: -50% -50%;
-  width: min(100%, 136cqh);
-  aspect-ratio: 1.36;
+  inset: 0;
+  display: grid;
+  place-items: center;
   pointer-events: none;
 }
-/* Each room has its own projected hotspots. A room switch also changes
-   the selection before the first frame of the camera turn. */
-.stage:has(.is-ready):not(:has(canvas[data-room="rear"])) .markers[data-room="rear"],
-.stage:has(.is-ready):not(:has(canvas[data-room="overview"])) .markers[data-room="overview"] {
+.stage:has(.is-ready):not(:has(canvas[data-room="rear"])) .scene-shortcuts[data-room="rear"],
+.stage:has(.is-ready):not(:has(canvas[data-room="overview"])) .scene-shortcuts[data-room="overview"] {
   visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
 }
-.marker {
-  position: absolute;
-  translate: -50% -50%;
-  color: var(--accent-text);
-  pointer-events: auto;
-}
-.marker svg {
-  width: 26px;
-  height: 26px;
-  stroke-width: 2.35;
-  padding: 4px;
-  border-radius: 50%;
-  background: var(--bg-cell);
-  box-shadow: 0 0 0 4px #ffffff40, 0 2px 9px #17213e42;
-  transition: transform .2s;
-}
-.marker span {
-  position: absolute;
-  bottom: 100%;
-  white-space: nowrap;
+.scene-shortcuts button {
+  grid-area: 1 / 1;
+  padding: 0 16px;
   background: var(--bg-cell);
   box-shadow: var(--shadow);
-  border-radius: 99px;
-  padding: 6px 12px;
   color: var(--label);
-  font-size: .8125rem;
-  font-weight: 550;
-  visibility: hidden;
-  pointer-events: none;
+  opacity: 0;
 }
-.marker:is(.active, :focus-visible) svg { color: white; background: var(--accent-fill); transform: scale(1.15); }
-.marker:is(.active, :focus-visible) span { visibility: visible; }
-@container (max-width: 510px) {
-  .marker svg { width: 19px; height: 19px; padding: 2px; box-shadow: 0 0 0 2px #ffffff4a, 0 2px 5px #28375044; }
-}
-@container (max-width: 280px) or (max-height: 218px) {
-  .markers { display: none; }
+.scene-shortcuts button:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
 }
 /* Keep the room visible through the gutters and corners behind the floating rail. */
 .canvas { width: 100vw; height: 100dvh; opacity: 0; }
@@ -460,7 +428,6 @@ canvas { display: block; touch-action: none; }
 @media (prefers-reduced-motion: no-preference) {
   .is-rail .panel { animation: show-panel var(--curve); }
   .resume { animation: reveal-section .26s cubic-bezier(.22, .72, .25, 1); }
-  .markers { transition: opacity .22s ease-out; }
   .dock a[aria-current] { transition-delay: .09s; }
   @keyframes reveal-section {
     from { opacity: .3; transform: translateY(6px); }
@@ -508,9 +475,6 @@ canvas { display: block; touch-action: none; }
 .project-tour { min-width: 0; display: flex; align-items: center; border-radius: 28px; pointer-events: auto; margin-right: auto; }
 .project-tour span { font-size: .875rem; font-weight: 600; line-height: 1.25; text-align: center; }
 .project-tour button:hover { color: var(--accent-text); }
-.marker[data-project] svg { background: var(--accent-fill); color: #fff; box-shadow: 0 0 0 3px #ffffff9c, 0 2px 8px #22345255; }
-.marker[data-destination="deform"] span { left: 0; }
-.marker[data-destination="zip"] span { right: 0; }
 
 @container (max-width: 520px) {
   .toolbar:has(.project-tour) .view-mode button { padding: 0 7px; font-size: 0; gap: 0; }
@@ -533,14 +497,6 @@ canvas { display: block; touch-action: none; }
   .toolbar { gap: 6px; padding-inline: 10px; }
 }
 
-@container (max-width: 480px) {
-  .marker:not([data-project]):not([data-destination="toolrack"]) { display: none; }
-  .marker { min-width: 36px; min-height: 36px; }
-  .marker[data-project] svg { box-shadow: 0 0 0 2px #fff9, 0 2px 6px #21384f42; }
-}
-@container (max-height: 290px) {
-  .marker[data-destination="zip"] { top: 41% !important; }
-}
 @media (max-width: 355px), (orientation: landscape) and (min-width: 540px) and (max-width: 700px) {
   .resume { padding: 16px; }
   .entries li { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 16px; }

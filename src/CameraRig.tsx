@@ -122,9 +122,10 @@ export default function CameraRig() {
     const bottom = project && size.height >= window.innerHeight - 1
       ? Math.max(0, (size.height <= 590 ? 82 : 111) - size.height * .14) : 0;
     const usable = Math.max(.6, 1 - (top + bottom) / size.height);
-    const fov = wide ? 2 * THREE.MathUtils.radToDeg(Math.atan((focus === "rear" ? .934 : .58) / Math.min(aspect, 1.36)))
+    const fov = wide ? 2 * THREE.MathUtils.radToDeg(Math.atan((focus === "rear" ? .934 : .78) / Math.min(aspect, 1.36)))
       : 2 * THREE.MathUtils.radToDeg(Math.atan(Math.max(Math.tan(Math.PI / 8) / usable, (project ? .414 : .345) / aspect)));
-    const shift = (bottom - top) * .5;
+    // Leave the right-hand camera gantry clear of the controls on short phone previews.
+    const shift = focus === "overview" ? Math.min(0, size.height * .25 - 70) : (bottom - top) * .5;
     initialized.current = true;
 
     if (viewMode === "guided") {
@@ -148,7 +149,7 @@ export default function CameraRig() {
       } else flight.current = null;
 
       if (!flight.current) {
-        // Resolve the exact pose and HTML marker positions in the same frame.
+        // Enable the room shortcuts only after reaching the exact pose.
         camera.position.copy(SHOTS[focus].pos);
         currentLookAt.current.copy(SHOTS[focus].target);
         perspective.fov = fov;

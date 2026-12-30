@@ -19,7 +19,7 @@ npm run --prefix tools/lab build
 npm run build
 ```
 
-在 `src/lab/geometry.mjs` 中调整布局，在 `src/lab/furniture.mjs` 中调整桌柜和工具。改动几何或姿态后重新烘焙，保证每组顶点与光照数据顺序一致。相机和标记坐标分别位于 `src/shots.ts` 与 `src/App.tsx`。调整全景时，同时更新不含界面元素的 `public/workspace.webp`。
+在 `src/lab/geometry.mjs` 中调整布局，在 `src/lab/furniture.mjs` 中调整桌柜和工具。改动几何或姿态后重新烘焙，保证每组顶点与光照数据顺序一致。相机位置和取景范围分别位于 `src/shots.ts` 与 `src/CameraRig.tsx`。调整全景时，同时更新不含界面元素的 `public/workspace.webp`。
 
 ## 重新量取机器人模型
 
@@ -42,7 +42,7 @@ npm run --prefix tools/lab build
 
 后区使用 [CIMI 发布仓库](https://github.com/ariszxxu/CIMI/tree/b0d678f40ead973098d0296bc564409c3802f129) 的右手 LEAP、左手 Wuji 和各自的 FingerEye 指尖装配。保留仓库的相对路径，用 Python 运行 `python3 tools/lab/cimi.py /path/to/CIMI`，生成 `assets/cimi-profiles.json`，然后重新烘焙。接触面按 CAD 平面和薄片尺寸拟合，指尖根部相机参考[论文补充材料第 I-A 节](https://nus-lins-lab.github.io/CIMIWeb/supplement.pdf)，墙上工程图取自两只手的投影。手的展示姿态和力曲线均为示意。前区的 ZIP 仍独立使用原来的右手。
 
-全景入口为 `#overview`，后区为 `#rear`。`#cimi` 展示整张实验台，`#force` 放大同一台上的数采设备。点击数采模型可在两种视角之间切换。
+全景入口为 `#overview`，后区为 `#rear`。直接点按模型或用 Tab 选择物件，按 Enter 前往对应视角。`#cimi` 展示整张实验台，`#force` 放大同一台上的数采设备。点击数采模型可在两种视角之间切换。
 
 ## 数采设备与受力回放
 

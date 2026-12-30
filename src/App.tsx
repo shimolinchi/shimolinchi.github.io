@@ -1,5 +1,4 @@
 import { Component, lazy, Suspense, useState, type ReactNode } from "react";
-import { Plus } from "lucide-react";
 import { LABELS } from "./content";
 import useTheme from "./useTheme";
 import Overlay from "./Overlay";
@@ -26,48 +25,35 @@ class SceneBoundary extends Component<{ children: ReactNode; onError: () => void
   }
 }
 
-// Normalized coordinates in the 1.36:1 overview frame, shared by the
-// local loading poster and the live perspective camera.
-const front: [HotspotId, number, number][] = [
-  ["trophy", 43, 50.4],
-  ["notebook", 45, 59.4],
-  ["agencode", 53.6, 46.1],
-  ["person", 62.6, 56.4],
-  ["deform", 20.2, 37.6],
-  ["zip", 92.1, 29.6],
-];
+// The meshes handle all pointer input. Keep the same destinations reachable
+// by keyboard without placing controls on top of the models.
+const shortcuts = {
+  overview: ["trophy", "notebook", "agencode", "person", "deform", "zip"],
+  rear: ["cimi", "toolrack"],
+} satisfies Record<"overview" | "rear", HotspotId[]>;
 
-const rear: typeof front = [["cimi", 21.6, 55.1], ["toolrack", 73.2, 49]];
-
-function Markers({ failed }: { failed: boolean }) {
-  const anchors = useStore((s) => s.focus === "rear" ? rear : front);
-  const show = useStore((s) => (s.focus === "overview" || (s.focus === "rear" && !failed)) && s.viewMode === "guided");
-  const hovered = useStore((s) => s.hovered);
+function SceneShortcuts({ failed }: { failed: boolean }) {
+  const room = useStore((s) => s.viewMode === "guided" &&
+    (s.focus === "overview" || (s.focus === "rear" && !failed)) ? s.focus : null);
   const select = useStore((s) => s.select);
-  const setHovered = useStore((s) => s.setHovered);
-  if (!show) return null;
+  if (!room) return null;
+
+  function open(id: HotspotId) {
+    select(id, "object");
+    // The shortcut unmounts. Move keyboard focus into the new section.
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body) {
+        document.querySelector<HTMLElement>(isProject(id) ? ".selected-project .project-link" : "#resume")
+          ?.focus({ preventScroll: true });
+      }
+    });
+  }
+
   return (
-    <div className="markers" data-room={anchors === rear ? "rear" : "overview"}>
-      {anchors.map(([id, x, y]) => (
-        <button key={id} className={hovered === id ? "marker active" : "marker"}
-          data-project={isProject(id) || undefined} data-destination={id}
-          style={{ left: x + "%", top: y + "%" }} aria-label={`查看${LABELS[id]}`}
-          onPointerEnter={(e) => { if (e.pointerType === "mouse") setHovered(id); }}
-          onPointerLeave={() => setHovered(null)}
-          onClick={(event) => {
-            select(id, "object");
-            if (event.detail === 0) {
-              // The activated marker unmounts. Follow it into the newly opened panel.
-              requestAnimationFrame(() => {
-                if (document.activeElement === document.body) {
-                  document.querySelector<HTMLElement>(isProject(id) ? ".selected-project .project-link" : "#resume")
-                    ?.focus({ preventScroll: true });
-                }
-              });
-            }
-          }}>
-          <Plus aria-hidden />
-          <span>{LABELS[id]}</span>
+    <div className="scene-shortcuts" data-room={room}>
+      {shortcuts[room].map((id) => (
+        <button key={id} data-destination={id} onClick={() => open(id)}>
+          查看{LABELS[id]}
         </button>
       ))}
     </div>
@@ -89,7 +75,7 @@ export default function App() {
             <Workspace dark={theme.dark} />
           </Suspense>
         </SceneBoundary>
-        <Markers failed={failed} />
+        <SceneShortcuts failed={failed} />
       </div>
       <Overlay staticPreview={failed} theme={theme} />
     </main>

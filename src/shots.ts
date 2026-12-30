@@ -7,7 +7,7 @@ export interface CamShot {
 }
 
 export const SHOTS: Record<Destination, CamShot> = {
-  overview: { pos: new THREE.Vector3(-2.64, 4.49, 6.55), target: new THREE.Vector3(-.544, 1.65, -1.53) },
+  overview: { pos: new THREE.Vector3(-4.08, 4.55, 3.65), target: new THREE.Vector3(-1.24, 2.06, -1.4) },
   rear: { pos: new THREE.Vector3(.67, 3.60, .37), target: new THREE.Vector3(.22, 1.75, 6.38) },
   agencode: { pos: new THREE.Vector3(0.025, 2.18, 0.76), target: new THREE.Vector3(0, 1.96, -1.01) },
   force: { pos: new THREE.Vector3(1.56, 2.82, 3.145), target: new THREE.Vector3(1.135, 2.036, 5.26) },
