@@ -2,19 +2,20 @@ import { drawing } from "./lab/drawing";
 import { STUDIO } from "./lab/studio";
 import { StudioLoader } from "./lab/assemble";
 import { useLoader } from "@react-three/fiber";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import Hotspot from "./Hotspot";
 import Desk from "./Desk";
 import ToolCabinet from "./ToolCabinet";
 import { Display, sign } from "./Display";
 import { useStore, isProject, type Project } from "./store";
-import { DisplayedShot, sky } from "./lab/resources";
+import { useSightline } from "./useSightline";
+import { sky } from "./lab/resources";
 
 const MONITOR = new URL("./lab/media/cimi-monitor.webp", import.meta.url).href;
 
 function ReplayMonitor({ housing }: { housing: THREE.Mesh }) {
-  const hide = useContext(DisplayedShot) === "force";
+  const monitor = useSightline("capture");
   const inView = useStore(
     (s) => s.viewMode === "free" || ["cimi", "rear", "person", "toolrack"].includes(s.focus),
   );
@@ -40,30 +41,31 @@ function ReplayMonitor({ housing }: { housing: THREE.Mesh }) {
     };
   }, [requested]);
 
-  if (hide) return null;
   return (
-    <Hotspot id="cimi">
-      <primitive object={housing} />
-      <mesh
-        position={[1.219, 3.502, 5.937]}
-        rotation={[0, Math.PI, 0]}
-        onClick={(event) => {
-          if (event.button !== 0 || event.delta > 5) return;
-          event.stopPropagation();
-          const state = useStore.getState();
-          if (state.focus !== "cimi" && state.focus !== "force") state.select("cimi", "object");
-          state.setReplayOpen(true);
-        }}
-      >
-        <planeGeometry args={[1.656, 1.078]} />
-        <meshBasicMaterial
-          key={screen?.uuid ?? "off"}
-          map={screen}
-          color={screen ? "#fff" : "#171b21"}
-          toneMapped={false}
-        />
-      </mesh>
-    </Hotspot>
+    <group ref={monitor}>
+      <Hotspot id="cimi">
+        <primitive object={housing} />
+        <mesh
+          position={[1.219, 3.502, 5.937]}
+          rotation={[0, Math.PI, 0]}
+          onClick={(event) => {
+            if (!monitor.current?.visible || event.button !== 0 || event.delta > 5) return;
+            event.stopPropagation();
+            const state = useStore.getState();
+            if (state.focus !== "cimi" && state.focus !== "force") state.select("cimi", "object");
+            state.setReplayOpen(true);
+          }}
+        >
+          <planeGeometry args={[1.656, 1.078]} />
+          <meshBasicMaterial
+            key={screen?.uuid ?? "off"}
+            map={screen}
+            color={screen ? "#fff" : "#171b21"}
+            toneMapped={false}
+          />
+        </mesh>
+      </Hotspot>
+    </group>
   );
 }
 

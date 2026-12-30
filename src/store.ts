@@ -27,13 +27,6 @@ export function readDestination(): Destination {
 
 export type ViewMode = "guided" | "free";
 export type PanelMode = "rail" | "collapsed";
-export type GuidedTransitionStage =
-  | "idle"
-  | "leaving-screen"
-  | "person-to-computer-before"
-  | "person-to-computer-after"
-  | "computer-to-person-before"
-  | "computer-to-person-after";
 
 interface State {
   focus: Destination;
@@ -42,12 +35,10 @@ interface State {
   panelMode: PanelMode;
   replayOpen: boolean;
   setReplayOpen: (open: boolean) => void;
-  guidedTransitionStage: GuidedTransitionStage;
   select: (focus: Destination, source?: "navigation" | "object" | "history") => void;
   setHovered: (focus: HotspotId | null) => void;
   setViewMode: (mode: ViewMode) => void;
   setPanelMode: (mode: PanelMode) => void;
-  setGuidedTransitionStage: (stage: GuidedTransitionStage) => void;
 }
 
 export const useStore = create<State>((set) => ({
@@ -57,7 +48,6 @@ export const useStore = create<State>((set) => ({
   panelMode: "rail",
   replayOpen: false,
   setReplayOpen: (replayOpen) => set({ replayOpen, hovered: null }),
-  guidedTransitionStage: "idle",
   // A project is an explicit request for a camera shot, even from free view.
   select: (focus, source = "navigation") => {
     // Keep Pages at the site root. History traversal must never add an entry.
@@ -79,5 +69,4 @@ export const useStore = create<State>((set) => ({
   setHovered: (hovered) => set({ hovered }),
   setViewMode: (viewMode) => set({ viewMode, hovered: null }),
   setPanelMode: (panelMode) => set({ panelMode, hovered: null }),
-  setGuidedTransitionStage: (guidedTransitionStage) => set({ guidedTransitionStage }),
 }));

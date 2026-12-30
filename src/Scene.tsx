@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useState, type ReactNode } from "react";
+import { useDeferredValue, useEffect, useReducer, useState, type ReactNode } from "react";
 import { useLoader } from "@react-three/fiber";
 import { ContactShadows } from "@react-three/drei";
 import { TextureLoader } from "three";
@@ -34,6 +34,9 @@ export default function Scene({ dark }: { dark: boolean }) {
   const requested = useStore((s) => s.viewMode === "free" ? "free" : s.focus);
   const shot = useDeferredValue(requested);
   const show = visibleAssets(shot);
+  // The floor uses a one-frame contact shadow. Refresh it once when the
+  // chair enters or leaves, without rebaking on every camera frame.
+  const [, refreshShadows] = useReducer((version: number) => version + 1, 0);
   return (
     <DisplayedShot.Provider value={shot}>
       <ContactShadows position={[0, 0, 0]} frames={1} resolution={512}
@@ -41,7 +44,7 @@ export default function Scene({ dark }: { dark: boolean }) {
       <Lab />
       <Layer needed={show.window}><WindowView dark={dark} /></Layer>
       <Layer needed={show.character}>
-        <Hotspot id="person"><Character /></Hotspot>
+        <Hotspot id="person"><Character onVisibilityChange={refreshShadows} /></Hotspot>
       </Layer>
       <Layer needed={show.desk}>
         <Hotspot id="agencode"><Monitor /></Hotspot>

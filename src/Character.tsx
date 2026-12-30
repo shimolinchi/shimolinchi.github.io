@@ -1,23 +1,10 @@
-import { DisplayedShot } from "./lab/resources";
-import { useContext, useMemo } from "react";
-import { useModel } from "./lab/model";
-import { useFrame } from "@react-three/fiber";
+import { useMemo } from "react";
 import * as THREE from "three";
-import { useStore } from "./store";
+import { useModel } from "./lab/model";
+import { useSightline } from "./useSightline";
 
-export default function Character() {
-  const shot = useContext(DisplayedShot);
-  const hideForComputerShot = useStore(
-    (state) => {
-      if (shot === "free") return false;
-      if (state.guidedTransitionStage === "leaving-screen") return true;
-      if (state.guidedTransitionStage === "person-to-computer-before") return false;
-      if (state.guidedTransitionStage === "person-to-computer-after") return true;
-      if (state.guidedTransitionStage === "computer-to-person-before") return true;
-      if (state.guidedTransitionStage === "computer-to-person-after") return false;
-      return shot === "computer" || shot === "agencode";
-    },
-  );
+export default function Character({ onVisibilityChange }: { onVisibilityChange: () => void }) {
+  const chair = useSightline("chair", onVisibilityChange);
   const { scene } = useModel("character");
   const model = useMemo(() => {
     const clone = scene.clone(true);
@@ -30,21 +17,9 @@ export default function Character() {
     return clone;
   }, [scene]);
 
-  // Keep the monitor readable when free orbit starts at a screen close-up.
-  // Restore the seated figure as soon as the camera clears the chair.
-  useFrame(({ camera }) => {
-    const { x, y, z } = camera.position;
-    const behindChair = Math.abs(x) < .66 && z > -.17 && z < 1.68 && y < 2.98;
-    model.visible = !hideForComputerShot && !(behindChair && useStore.getState().viewMode === "free");
-  });
-
   return (
-    <primitive
-      object={model}
-      visible={!hideForComputerShot}
-      position={[0, 0.07, -0.06]}
-      rotation={[0, Math.PI, 0]}
-      scale={2.4}
-    />
+    <group ref={chair} position={[0, 0.07, -0.06]} rotation={[0, Math.PI, 0]} scale={2.4}>
+      <primitive object={model} />
+    </group>
   );
 }

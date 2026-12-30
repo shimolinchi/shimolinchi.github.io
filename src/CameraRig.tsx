@@ -1,46 +1,28 @@
 import { OrbitControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { DisplayedShot } from "./lab/resources";
-import { useContext, useEffect, useLayoutEffect, useRef } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
+import { forward, planFlight, pose, sample, type Flight } from "./cameraMotion";
 import { SHOTS } from "./shots";
-import { GUIDED_FOCUSES, navigationFocus, projectAt, useStore, type Destination } from "./store";
+import { GUIDED_FOCUSES, navigationFocus, projectAt, useStore } from "./store";
 
-const CAMERA_EASING = 7;
-const PERSON_COMPUTER_DURATION = 1.55;
-const MODEL_SWAP_PROGRESS = 0.48;
 const WHEEL_COOLDOWN = 650;
 const ROOM = new THREE.Box3(new THREE.Vector3(-6.78, .2, -4.31), new THREE.Vector3(5.04, 6.6, 7.38));
 const PAN_AREA = new THREE.Box3(new THREE.Vector3(-5.8, .5, -4.06), new THREE.Vector3(4.28, 3.75, 7.1));
 
-const PERSON_POSITION = SHOTS.person.pos.clone();
-const COMPUTER_POSITION = SHOTS.computer.pos.clone();
-const PERSON_TARGET = SHOTS.person.target.clone();
-const COMPUTER_TARGET = SHOTS.computer.target.clone();
-
-const POSITION_PATH = new THREE.CatmullRomCurve3(
-  [
-    PERSON_POSITION,
-    new THREE.Vector3(-1.85, 2.82, -2.45),
-    new THREE.Vector3(-2.25, 2.82, 1.35),
-    new THREE.Vector3(-1.1, 2.42, 1.8),
-    COMPUTER_POSITION,
-  ],
-  false,
-  "centripetal",
-);
-
-const TARGET_PATH = new THREE.CatmullRomCurve3(
-  [
-    PERSON_TARGET,
-    new THREE.Vector3(-0.45, 1.88, -0.55),
-    new THREE.Vector3(-0.3, 1.78, -0.9),
-    COMPUTER_TARGET,
-  ],
-  false,
-  "centripetal",
-);
+// A long line of sight can pass through a side wall during a turn. Shorten
+// the orbit radius on takeover so the camera stays in place.
+function takeOver(orbit: OrbitControlsImpl, eye: THREE.Vector3, target: THREE.Vector3) {
+  orbit.target.copy(target);
+  if (!PAN_AREA.containsPoint(target)) {
+    const ray = new THREE.Ray(target, eye.clone().sub(target).normalize());
+    const entry = ray.intersectBox(PAN_AREA, new THREE.Vector3());
+    if (entry && entry.distanceTo(target) + .75 < eye.distanceTo(target)) orbit.target.copy(entry);
+  }
+  orbit.update();
+}
 
 export default function CameraRig() {
   const displayed = useContext(DisplayedShot);
@@ -48,7 +30,6 @@ export default function CameraRig() {
   const { camera, gl, invalidate } = useThree();
   const viewMode = displayed === "free" ? "free" : "guided";
   const focus = useStore((state) => displayed === "free" ? state.focus : displayed);
-  const setTransitionStage = useStore((state) => state.setGuidedTransitionStage);
   const currentLookAt = useRef(SHOTS[focus].target.clone());
   const verticalShift = useRef(0);
   // The camera is composed for the clear area. Overscan fills the rest of
@@ -66,71 +47,56 @@ export default function CameraRig() {
     observer.observe(stage);
     return () => observer.disconnect();
   }, [gl, invalidate]);
-  const flight = useRef<{
-    from: THREE.Vector3; target: THREE.Vector3; height: number; elapsed: number; duration: number;
-    leavingScreen: boolean;
-    turn: number;
-  } | null>(null);
-  const previous = useRef<Destination>(focus);
-  const path = useRef({ direction: 0, elapsed: 0, swapped: false });
-  const reduceMotion = useRef(window.matchMedia("(prefers-reduced-motion: reduce)"));
+  const flight = useRef<Flight | null>(null);
+  const initialized = useRef(false);
+  const firstFrame = useRef(false);
+  const [reduceMotion] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)"));
+  const [output] = useState(() => pose(SHOTS[focus].pos, SHOTS[focus].target, { fov: 40, shift: 0 }));
 
   useLayoutEffect(() => {
-    const orbit = controls.current;
-    if (viewMode === "free" && orbit) {
-      orbit.target.copy(currentLookAt.current);
-      orbit.update();
+    if (viewMode === "free") {
+      flight.current = null;
+      const orbit = controls.current;
+      if (orbit) takeOver(orbit, camera.position, currentLookAt.current);
+    } else if (initialized.current && !reduceMotion.matches) {
+      const from = pose(camera.position, currentLookAt.current, {
+        fov: (camera as THREE.PerspectiveCamera).fov,
+        shift: verticalShift.current,
+      });
+      const shot = SHOTS[focus];
+      firstFrame.current = !flight.current;
+      const settled = from.eye.distanceToSquared(shot.pos) < 1e-8 && currentLookAt.current.distanceToSquared(shot.target) < 1e-8;
+      flight.current = settled ? null : planFlight(from, shot, flight.current);
+    } else {
+      flight.current = null;
     }
-
-    // Only start the fixed arc at its endpoints. Interrupted shots ease from
-    // the actual camera position, even when navigating in rapid succession.
-    let direction = 0;
-    if (viewMode === "guided" && !reduceMotion.current.matches) {
-      if (focus === "computer" && camera.position.distanceTo(PERSON_POSITION) < 0.01) direction = 1;
-      if (focus === "person" && camera.position.distanceTo(COMPUTER_POSITION) < 0.01) direction = -1;
-    }
-    // Lift the camera over the screen and chair when crossing between benches.
-    // Each interruption starts at the current pose, never the previous preset.
-    flight.current = null;
-    if (viewMode === "guided" && !direction && !reduceMotion.current.matches) {
-      const distance = camera.position.distanceTo(SHOTS[focus].pos);
-      const screenShot = focus === "computer" || focus === "agencode";
-      const nearScreen = camera.position.distanceTo(COMPUTER_POSITION) < .95;
-      const visit = projectAt(focus) || projectAt(previous.current) || focus === "rear" || previous.current === "rear" || focus === "toolrack" || previous.current === "toolrack";
-      if (distance > .05 && (visit || nearScreen || focus === "person" || previous.current === "person")) {
-        // A new destination may be requested at the peak of an unfinished move.
-        const clearance = ROOM.max.y - Math.max(camera.position.y, SHOTS[focus].pos.y);
-        const forward = currentLookAt.current.clone().sub(camera.position);
-        const end = SHOTS[focus].target.clone().sub(SHOTS[focus].pos);
-        const yaw = Math.atan2(end.x, end.z) - Math.atan2(forward.x, forward.z);
-        const turn = Math.atan2(Math.sin(yaw),Math.cos(yaw));
-        flight.current = {
-          turn: Math.abs(turn) > Math.PI / 2 ? turn : 0,
-          from: camera.position.clone(), target: currentLookAt.current.clone(), elapsed: 0,
-          leavingScreen: nearScreen && !screenShot,
-          height: projectAt(focus) === "cimi" && projectAt(previous.current) === "cimi" ? 0 : Math.min(1.8, distance * .47, clearance),
-          duration: THREE.MathUtils.clamp(.44 + distance * .075, .5, 1.2),
-        };
-      }
-    }
-    previous.current = focus;
-    path.current = { direction, elapsed: 0, swapped: false };
-    setTransitionStage(direction === 1 ? "person-to-computer-before"
-      : direction === -1 ? "computer-to-person-before"
-      : flight.current?.leavingScreen ? "leaving-screen" : "idle");
     invalidate();
-  }, [camera, focus, invalidate, setTransitionStage, viewMode]);
+  }, [camera, focus, invalidate, viewMode, reduceMotion]);
 
   useEffect(() => {
     const canvas = gl.domElement.closest<HTMLElement>(".stage") ?? gl.domElement;
     let lastWheel = -Infinity;
+    let lastPixelEvent = -Infinity;
+    let gesture = 0;
+    let consumed = false;
     const onWheel = (event: WheelEvent) => {
       const state = useStore.getState();
       if (state.viewMode !== "guided" || event.ctrlKey) return;
       if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
       event.preventDefault();
       const now = performance.now();
-      if ((!event.deltaMode && Math.abs(event.deltaY) < 8) || now - lastWheel < WHEEL_COOLDOWN) return;
+      // A trackpad's momentum tail may outlast a whole close-up.
+      if (event.deltaMode === WheelEvent.DOM_DELTA_PIXEL) {
+        if (now - lastPixelEvent > 140 || gesture * event.deltaY < 0) {
+          gesture = 0;
+          consumed = false;
+        }
+        lastPixelEvent = now;
+        gesture += event.deltaY;
+        if (consumed || Math.abs(gesture) < 12) return;
+        consumed = true;
+      }
+      if (!event.deltaY || now - lastWheel < WHEEL_COOLDOWN) return;
       const next = GUIDED_FOCUSES[GUIDED_FOCUSES.indexOf(navigationFocus(state.focus)) + Math.sign(event.deltaY)];
       if (next) {
         lastWheel = now;
@@ -158,77 +124,37 @@ export default function CameraRig() {
     const usable = Math.max(.6, 1 - (top + bottom) / size.height);
     const fov = wide ? 2 * THREE.MathUtils.radToDeg(Math.atan((focus === "rear" ? .934 : .58) / Math.min(aspect, 1.36)))
       : 2 * THREE.MathUtils.radToDeg(Math.atan(Math.max(Math.tan(Math.PI / 8) / usable, (project ? .414 : .345) / aspect)));
-    const dt = Math.min(delta, 0.08);
-    const alpha = reduceMotion.current.matches ? 1 : 1 - Math.exp(-CAMERA_EASING * dt);
+    const shift = (bottom - top) * .5;
+    initialized.current = true;
 
     if (viewMode === "guided") {
-      const shot = SHOTS[focus];
-      const arc = path.current;
       const move = flight.current;
-      if (move && !reduceMotion.current.matches) {
-        move.elapsed += dt;
-        const t = THREE.MathUtils.smootherstep(move.elapsed / move.duration, 0, 1);
-        camera.position.lerpVectors(move.from, shot.pos, t);
-        camera.position.y += move.height * Math.sin(t * Math.PI);
-        // Turn through the side of the room rather than pointing at the floor
-        // when the start and end views face opposite walls.
-        if (move.turn) {
-          const origin = move.target.clone().sub(move.from);
-          const end = shot.target.clone().sub(shot.pos);
-          const yaw = Math.atan2(origin.x,origin.z) + t * move.turn;
-          const distance = THREE.MathUtils.lerp(Math.hypot(origin.x,origin.z),Math.hypot(end.x,end.z),t);
-          currentLookAt.current.set(
-            camera.position.x + Math.sin(yaw) * distance,
-            THREE.MathUtils.lerp(move.target.y,shot.target.y,t),
-            camera.position.z + Math.cos(yaw) * distance,
-          );
-        } else {
-          currentLookAt.current.lerpVectors(move.target, shot.target, t);
-        }
-        if (move.leavingScreen && t >= .5) {
-          move.leavingScreen = false;
-          setTransitionStage("idle");
-        }
-        if (t === 1) flight.current = null;
-      } else if (arc.direction && !reduceMotion.current.matches) {
-        arc.elapsed += dt;
-        const progress = Math.min(arc.elapsed / PERSON_COMPUTER_DURATION, 1);
-        const t = arc.direction === 1 ? progress : 1 - progress;
-        POSITION_PATH.getPointAt(t, camera.position);
-        TARGET_PATH.getPointAt(t, currentLookAt.current);
-        if (progress >= MODEL_SWAP_PROGRESS && !arc.swapped) {
-          arc.swapped = true;
-          setTransitionStage(arc.direction === 1 ? "person-to-computer-after" : "computer-to-person-after");
-        }
-        if (progress >= 1) {
-          arc.direction = 0;
-          setTransitionStage("idle");
-        }
-      } else {
-        if (arc.direction || move) {
-          flight.current = null;
-          arc.direction = 0;
-          setTransitionStage("idle");
-        }
-        camera.position.lerp(shot.pos, alpha);
-        currentLookAt.current.lerp(shot.target, alpha);
-      }
+      if (move && !reduceMotion.matches) {
+        // The demand loop's first delta includes time spent at rest.
+        if (!firstFrame.current) move.elapsed += Math.min(delta, .064);
+        firstFrame.current = false;
+        move.end.fov = fov;
+        move.end.shift = shift;
+        if (move.elapsed < move.duration) {
+          const frame = sample(move, move.elapsed, output);
+          ROOM.clampPoint(frame.eye, camera.position);
+          forward(currentLookAt.current, frame.yaw, frame.pitch)
+            .multiplyScalar(frame.range).add(camera.position);
+          perspective.fov = frame.fov;
+          verticalShift.current = frame.shift;
+          gl.domElement.removeAttribute("data-room");
+          invalidate();
+        } else flight.current = null;
+      } else flight.current = null;
 
-      // Keep the overview aligned with its HTML markers during sidebar resizing.
-      const atOverview = wide && camera.position.distanceTo(shot.pos) < 0.01;
-      perspective.fov = atOverview ? fov : THREE.MathUtils.lerp(perspective.fov, fov, alpha);
-      const shift = (bottom - top) * .5;
-      verticalShift.current = atOverview ? 0 : THREE.MathUtils.lerp(verticalShift.current, shift, alpha);
-      if (atOverview) gl.domElement.dataset.room = focus;
-      else gl.domElement.removeAttribute("data-room");
-      if (flight.current || camera.position.distanceTo(shot.pos) > 0.001 || currentLookAt.current.distanceTo(shot.target) > 0.001
-          || Math.abs(verticalShift.current - shift) > .1 || Math.abs(perspective.fov - fov) > 0.01) {
-        invalidate();
-      } else {
-        camera.position.copy(shot.pos);
-        currentLookAt.current.copy(shot.target);
+      if (!flight.current) {
+        // Resolve the exact pose and HTML marker positions in the same frame.
+        camera.position.copy(SHOTS[focus].pos);
+        currentLookAt.current.copy(SHOTS[focus].target);
         perspective.fov = fov;
         verticalShift.current = shift;
+        if (wide) gl.domElement.dataset.room = focus;
+        else gl.domElement.removeAttribute("data-room");
       }
       perspective.setViewOffset(size.width, size.height, 0, verticalShift.current, canvas.width, canvas.height);
       camera.lookAt(currentLookAt.current);
@@ -262,7 +188,7 @@ export default function CameraRig() {
       camera.lookAt(orbit.target);
     }
     currentLookAt.current.copy(orbit.target);
-  });
+  }, -0.5);
 
   return (
     <OrbitControls

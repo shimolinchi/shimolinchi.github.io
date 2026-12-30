@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type MouseEvent } from "react";
 import {
   ChevronLeft, ChevronRight, CirclePlay, ArrowUpRight, BookOpen, Box, Rotate3D, Cpu,
   Download, FileText, Github, Mail, GraduationCap, Monitor,
@@ -49,7 +49,8 @@ function Navigation() {
   const focus = useStore((s) => s.focus);
   const hovered = useStore((s) => s.hovered);
   return (
-    <nav className="dock glass" aria-label="工作空间导航">
+    <nav className="dock glass" aria-label="工作空间导航"
+      style={{ "--selection": GUIDED_FOCUSES.indexOf(navigationFocus(focus)) / (GUIDED_FOCUSES.length - 1) } as CSSProperties}>
       {GUIDED_FOCUSES.map((id) => {
         const Icon = icons[id];
         return (
@@ -166,6 +167,8 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
   const scroll = useRef<HTMLDivElement>(null);
   const previousPanel = useRef(panel);
   const previousFocus = useRef(focus);
+  const panelSize = useRef({ height: 0, width: 0 });
+  const resize = useRef<Animation>();
 
   useLayoutEffect(() => {
     if (previousPanel.current === "collapsed" && panel === "rail" && document.activeElement === document.body) {
@@ -175,10 +178,30 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
     previousPanel.current = panel;
   }, [panel, collapsed]);
 
+  // Let the contents change immediately, and ease the desktop rail to
+  // their new height. An interrupted resize continues from its visible size.
+  useLayoutEffect(() => {
+    const node = scroll.current?.parentElement;
+    if (!node) return;
+    const previous = panelSize.current;
+    const from = resize.current?.playState === "running" ? node.offsetHeight : previous.height;
+    resize.current?.cancel();
+    const height = node.offsetHeight;
+    const width = node.offsetWidth;
+    panelSize.current = { height, width };
+    if (!collapsed && previous.width === width && from !== height &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      resize.current = node.animate([{ height: from + "px" }, { height: height + "px" }], {
+        duration: 310, easing: "cubic-bezier(.22,.72,.25,1)",
+      });
+    }
+  }, [section, collapsed]);
+
   useLayoutEffect(() => {
     const container = scroll.current;
     if (!container || collapsed) return;
     if (!activeProject && previousFocus.current === focus) return;
+    const moving = activeProject && projectAt(previousFocus.current) && previousFocus.current !== focus;
     previousFocus.current = focus;
     const active = container.querySelector<HTMLElement>(".selected-project");
     if (!active) {
@@ -186,11 +209,21 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
       return;
     }
     // A rotation can change line wrapping above the selected project by hundreds of pixels.
-    const align = () => {
-      container.scrollTop += active.getBoundingClientRect().top - container.getBoundingClientRect().top - 12;
+    const align = (smooth: boolean) => {
+      const area = container.getBoundingClientRect();
+      const row = active.getBoundingClientRect();
+      if (row.top >= area.top && row.bottom <= area.bottom) return;
+      const top = container.scrollTop + row.top - area.top - 12;
+      container.scrollTo({ top, behavior: smooth ? "smooth" : "instant" });
     };
-    align();
-    const observer = new ResizeObserver(align);
+    align(!!moving && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    let width = container.clientWidth, viewportHeight = window.innerHeight;
+    const observer = new ResizeObserver(() => {
+      if (width === container.clientWidth && viewportHeight === window.innerHeight) return;
+      width = container.clientWidth;
+      viewportHeight = window.innerHeight;
+      align(false);
+    });
     observer.observe(container);
     return () => observer.disconnect();
   }, [focus, activeProject, collapsed, staticPreview]);
@@ -218,7 +251,7 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
         const index = links.findIndex((link) => entry?.contains(link));
         if (index < 0) return;
         const next = links[(index + step + links.length) % links.length];
-        next.focus();
+        next.focus({ preventScroll: true });
         next.click();
       } else if (current >= 0 && (target === document.body || target.closest(".project-tour"))) {
         stepProject(step);
@@ -285,7 +318,7 @@ export default function Overlay({ staticPreview, theme }: { staticPreview: boole
           </button>
         </header>
         <div id="resume" ref={scroll} hidden={collapsed} tabIndex={0} role="region" aria-label={section === "person" ? PROFILE.name : LABELS[section]}>
-          <Resume section={section} staticPreview={staticPreview} />
+          <Resume key={section} section={section} staticPreview={staticPreview} />
         </div>
       </article>
       {replayOpen && <ContactReplay />}

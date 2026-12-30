@@ -4,6 +4,8 @@ import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Display, codeDisplay } from "./Display";
+import { useSightline } from "./useSightline";
+import { SHOTS } from "./shots";
 import { useStore } from "./store";
 
 function PropModel({ url, position, rotation = [0, 0, 0], scale }: {
@@ -47,8 +49,8 @@ function MonitorScreen() {
 
   // A close-up of another instrument never needs the 4K desktop. In free
   // mode request it only when the screen is close and faces the viewer.
-  useFrame(({ camera }) => {
-    if (request.current) return;
+  useFrame(({ camera, invalidate }) => {
+    if (full) return;
     const { focus, viewMode } = useStore.getState();
     if (focus === "agencode") return;
     if (viewMode === "guided") {
@@ -58,8 +60,16 @@ function MonitorScreen() {
       if (toScreen.z >= 0 || toScreen.lengthSq() > 12.25) return;
       if (toScreen.normalize().dot(camera.getWorldDirection(direction)) < .82) return;
     }
+    // Fetch during the move, but leave the preview on screen until the eye
+    // settles. Uploading a 4K texture mid-orbit can stall several frames.
+    if (request.current) {
+      if (request.current.image && (viewMode === "free" || camera.position.equals(SHOTS.computer.pos))) {
+        setFull(request.current);
+      }
+      return;
+    }
     request.current = new THREE.TextureLoader().load("/models/workspace-4k.webp", (texture) => {
-      if (request.current === texture) setFull(texture);
+      if (request.current === texture) invalidate();
     });
   });
   useEffect(() => () => {
@@ -86,21 +96,11 @@ function MonitorScreen() {
 }
 
 export function Monitor() {
-  const shot = useContext(DisplayedShot);
-  const hideMonitorForPersonShot = useStore(
-    (state) => {
-      if (shot === "free") return false;
-      if (state.guidedTransitionStage === "person-to-computer-before") return true;
-      if (state.guidedTransitionStage === "person-to-computer-after") return false;
-      if (state.guidedTransitionStage === "computer-to-person-before") return false;
-      if (state.guidedTransitionStage === "computer-to-person-after") return true;
-      return shot === "person";
-    },
-  );
+  const monitor = useSightline("monitor");
 
   // The GLB includes a 0.207-unit riser below the display base. The desk here is at y=1.338.
   return (
-    <group position={[0, 1.547, -1.022]} scale={1.18} visible={!hideMonitorForPersonShot}>
+    <group position={[0, 1.547, -1.022]} scale={1.18} ref={monitor}>
       <PropModel url="monitor" position={[0, 0, 0]} scale={1} />
       <MonitorScreen />
     </group>
