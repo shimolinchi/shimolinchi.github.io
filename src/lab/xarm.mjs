@@ -3,7 +3,7 @@ import * as T from "three";
 // Local measurements in mm of the white cases and machined joint planes
 // from the xArm7 visuals. Each placement is the matching URDF link frame.
 // The last ring of each drive meets the next link's flat mounting face.
-export function xArmLink(part, { frame, tube, ball }) {
+export function xArmLink(part, { frame, tube, ball }, mount) {
   const m = new T.Matrix4().set(...part.matrix, 0, 0, 0, 1);
   const rotation = new T.Quaternion().setFromRotationMatrix(m);
   const ivory = "#f5f5f3",
@@ -77,9 +77,65 @@ export function xArmLink(part, { frame, tube, ball }) {
         drive([76, 0, 0], 1, 0, 69, 37.5);
         break;
       case "link7":
-        cylinder([0, 0, -28], [0, 0, 0], 37.5, 37.5, alloy);
+        cylinder([0, 0, -28], [0, 0, -4], 37.5, 37.5, alloy);
         cylinder([0, 0, -4], [0, 0, 0], 38, 38, gasket);
+        // All wrist hardware is placed in this drive's local millimetre frame.
+        mount?.();
         break;
     }
   });
+}
+
+// Fit the two parts of the Wuji adapter in the xArm7 end frame. The input
+// faces +Z. The palm bolts to the +X face at (75, -0.5, 45) mm.
+export function wujiAdapter({ add, box, tube }) {
+  const body = "#394657", rim = "#69798c", steel = "#c4ccd4";
+  tube([0, 0, 0], [0, 0, 5], 32.5, rim, 32.5, 28);
+
+  // The slot runs all the way through the bend. Follow its inner and
+  // outer radii to keep the hollow section open.
+  const bend = new T.Shape();
+  const arc = (path, radius, end, reverse) => {
+    const lo = Math.acos(-end / radius), hi = Math.PI - Math.asin(end / radius);
+    path.absarc(45, 0, radius, reverse ? hi : lo, reverse ? lo : hi, reverse);
+  };
+  arc(bend, 57.5, 5.7, false);
+  arc(bend, 32.5, 5.7, true);
+  bend.closePath();
+  const slot = new T.Path();
+  arc(slot, 51, 12, true);
+  arc(slot, 39, 12, false);
+  slot.closePath();
+  bend.holes.push(slot);
+  const bracket = new T.ExtrudeGeometry(bend, {
+    depth: 18, curveSegments: 7, bevelThickness: 4, bevelSize: 1.5, bevelSegments: 2,
+  });
+  add(bracket, body, [0, 9, 0], [Math.PI / 2, 0, 0]);
+
+  // Opposed flats on the circular output plate, and the two cheeks
+  // straddling the locating tabs at the base of the palm.
+  const plate = new T.Shape();
+  const a = Math.acos(26 / 30);
+  plate.absarc(0, 0, 30, a, Math.PI - a, false);
+  plate.absarc(0, 0, 30, Math.PI + a, 2 * Math.PI - a, false);
+  plate.closePath();
+  for (const [x, depth, paint] of [[40, 5, body], [45, 1.2, steel], [46.2, 8.8, rim]]) {
+    add(new T.ExtrudeGeometry(plate, { depth, curveSegments: 7, bevelEnabled: false }),
+      paint, [x, 0, 45], [0, Math.PI / 2, 0]);
+  }
+  box(60.5, 0, 45, 11, 50, 20, body, 2);
+  for (const sign of [-1, 1]) {
+    box(65, sign * 19.75, 45, 20, 11.5, 21, body, 2);
+    for (const y of [-17.68, 17.68]) {
+      tube([y, sign * 17.68, 5], [y, sign * 17.68, 6.2], 3.2, steel, 2.8, 8);
+      tube([55, y, 45 + sign * 17.68], [56.2, y, 45 + sign * 17.68], 3.2, steel, 2.8, 8);
+    }
+  }
+}
+
+export function xhandAdapter({ tube, frame }, attach) {
+  tube([0, 0, 0], [0, 0, 5], 32.5, "#59687a", 32.5, 28);
+  tube([0, 0, 5], [0, 0, 13.5], 32, "#354151", 25, 28);
+  tube([0, 0, 13.5], [0, 0, 16], 25, "#8594a6", 25, 28);
+  frame([0, 0, 16], [0, 0, 0], 1, attach);
 }

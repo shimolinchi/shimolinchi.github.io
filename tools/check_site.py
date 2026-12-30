@@ -200,6 +200,17 @@ def check_desktop(browser, url):
 
 
 def check_touch(browser, url):
+    # In a portrait overview, these taps fall between the fingers of each hand.
+    page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
+                            reduced_motion="reduce")
+    for x, y, project in [(111, 169, "deform"), (280, 157, "zip")]:
+        page.goto(url + "#overview")
+        expect(page.locator('.canvas.is-ready canvas[data-room="overview"]')).to_be_visible(timeout=30000)
+        page.touchscreen.tap(x, y)
+        expect(page).to_have_url(url + "#" + project)
+        check_panel(page, project)
+    page.close()
+
     page = browser.new_page(viewport={"width": 568, "height": 320}, is_mobile=True, has_touch=True)
     page.goto(url + "#computer")
     page.locator('.project-link[href="#agencode"]').tap()

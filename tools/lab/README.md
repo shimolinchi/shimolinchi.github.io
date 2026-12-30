@@ -40,6 +40,8 @@ npm run --prefix tools/lab build
 
 脚本读取各手指与掌部的视觉网格，测量截面中心和半径，按 URDF 计算关节坐标。截面半径的单位是 0.1 mm。结果写入 `assets/lab-profiles.json`，AGenCode 显示屏使用同一 XHAND1 姿态的投影轮廓 `src/xhand-profile.json`。来源和许可文件随站点一起保存在 `public/models/v3/lab-credits.txt`。
 
+两只手都随 xArm7 的 `link7` 一起转动。ZIP 的 `zipHand` 已包含 URDF 的固定关节，转接件按原模型的直角弯架和两端安装面拟合。XHAND1 沿末端局部 Z 轴安装在 16 mm 转接座上，球心和形变方向也使用腕部坐标。修改展示姿态时，在 `robots.py` 调整关节角并重新导出、烘焙，同时复核指尖和物体的间距。
+
 ## CIMI 联合实验台
 
 后区使用 [CIMI 发布仓库](https://github.com/ariszxxu/CIMI/tree/b0d678f40ead973098d0296bc564409c3802f129) 的右手 LEAP、左手 Wuji 和各自的 FingerEye 指尖装配。保留仓库的相对路径，用 Python 运行 `python3 tools/lab/cimi.py /path/to/CIMI`，生成 `assets/cimi-profiles.json`，然后重新烘焙。接触面按 CAD 平面和薄片尺寸拟合，指尖根部相机参考[论文补充材料第 I-A 节](https://nus-lins-lab.github.io/CIMIWeb/supplement.pdf)，墙上工程图取自两只手的投影。手的展示姿态和力曲线均为示意。前区的 ZIP 仍独立使用原来的右手。

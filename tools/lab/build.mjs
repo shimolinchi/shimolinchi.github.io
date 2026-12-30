@@ -13,7 +13,7 @@ delete data.wuji;
 Object.assign(data, { cimiLeap, cimiWuji, drawing });
 Object.assign(data.profiles, profiles);
 const activeProfiles = new Set(
-  [data.zip, data.deform, data.xhand, cimiLeap, cimiWuji].flat().map((part) => part.key),
+  [data.zipHand, data.xhand, cimiLeap, cimiWuji].flat().map((part) => part.key),
 );
 for (const key of Object.keys(data.profiles)) if (!activeProfiles.has(key)) delete data.profiles[key];
 const pieces = geometry(data);

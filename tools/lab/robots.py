@@ -116,16 +116,17 @@ def measure(path):
     return rows, basis
 
 
-# Static display poses in the input joint order. Keep the hand and flange on
-# the same kinematic chain for the xArm shot.
-DEFORM = [-.358029, .369222, .211208, 1.401619, -.087819, 1.039827, .44375]
+# Static display poses in URDF joint order. The arm configurations are
+# fitted to the grasped specimen and the pre-grasp over the blue block.
+DEFORM = [-0.2238482, 0.6678727, 0.1353552, 1.8880512, -0.5792817, 1.0364209, 3.796851]
 LEAP = [-.14, .08, .21, .12, 0, .05, .2, .1, .16, .07, .29, .25, .54, .59, .19, .25]
 WUJI = [.42, .28, .23, .19, .06, .045, .15, .08, .08, .03, .17, .08,
         .12, -.02, .25, .12, .14, -.045, .31, .19]
-ARM = [1.92591, .39181, .10835, 1.35546, 1.46981, 1.84908, .92549]
-REACH = [.78, .22, .32, .24, .19, .06, .26, .14, .26, .02, .27, .17,
-         .27, -.02, .33, .22, .33, -.04, .43, .24]
-XHAND = [1.43, .21, .84, .04, .19, .65, .21, .67, .19, .63, .16, .62]
+ARM = [2.2952646, 0.5636748, -0.0485505, 1.5136257, -0.5894475, 0.2837636, 4.085293]
+REACH = [1.3, -.055, .29, .31, .075, .015, .4, .32, .07, 0, .42, .36,
+         .11, -.015, .47, .36, .16, -.04, .52, .38]
+XHAND = [1.47584, .298219, .877684, -.021897, .364819, .716063,
+         .288892, .886433, .297137, .852588, .394613, .705909]
 
 
 def finish(model, name, file):
@@ -162,7 +163,11 @@ def export(data, model, robot, q, orient, root=None):
     parts = []
     transforms = robot.pose(q, root)
     for name, file, transform in robot.meshes(transforms):
-        if model == "deform" and (not name.startswith("link") or file.suffix != ".glb"):
+        if model in ("zip", "deform") and (not name.startswith("link") or file.suffix != ".glb"):
+            continue
+        # Exclude the flange and both adapter pieces. Their slotted
+        # profile is modelled directly in the link7 frame in xarm.mjs.
+        if model == "zipHand" and name == root:
             continue
         color = finish(model, name, file)
         if not color:
@@ -193,7 +198,7 @@ def screen_outline(data):
                                             np.full(len(radii), z))))
         mat = np.reshape(part["matrix"], (3, 4))
         pos = np.array(samples) @ mat[:, :3].T / 10000 + mat[:, 3]
-        xy = np.column_stack((-pos[:, 1] + pos[:, 2]*.32, -pos[:, 0] - pos[:, 2]*.28))
+        xy = np.column_stack((pos[:, 2] + pos[:, 1]*.32, -pos[:, 0] - pos[:, 1]*.28))
         hull = xy[ConvexHull(xy).vertices]
         paths.append("M" + " ".join("%d,%d" % tuple(p) for p in (hull*1000).round()) + "Z")
     Path("src/xhand-profile.json").write_text(json.dumps(paths, indent=2) + "\n")
@@ -211,12 +216,12 @@ def main():
     export(data, "wuji", arm, [0.] * 7 + WUJI, [[0, 1, 0], [0, 0, 1], [1, 0, 0]], "right_palm_link")
     export(data, "zip", arm, ARM + REACH, room)
     export(data, "deform", arm, DEFORM + [0.] * 20, room)
-    export(data, "xhand", xhand, XHAND, [[1, 0, 0], [0, 0, -1], [0, 1, 0]])
-    wrist = arm.pose(DEFORM + [0.] * 20)["link7"]
-    data["flange"] = (room @ wrist[:3, 3]).round(6).tolist()
-    data["wristYaw"] = float(np.arctan2(wrist[1, 0], wrist[0, 0]))
+    # Keep the Wuji fixed mount from the URDF. XHAND1 has its own axial
+    # spacer. Both assemblies inherit the entire link7 pose at runtime.
+    export(data, "zipHand", arm, ARM + REACH, np.eye(3), "link7")
+    export(data, "xhand", xhand, XHAND, np.eye(3))
     screen_outline(data)
-    print(len(data["profiles"]), "unique link profiles", data["flange"], data["wristYaw"])
+    print(len(data["profiles"]), "unique link profiles")
     Path("assets/lab-profiles.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
 
 

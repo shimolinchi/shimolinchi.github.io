@@ -1,6 +1,6 @@
 import layout from "./layout.json" with { type: "json" };
 import { photonStation } from "./photon.mjs";
-import { xArmLink } from "./xarm.mjs";
+import { xArmLink, wujiAdapter, xhandAdapter } from "./xarm.mjs";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -352,11 +352,11 @@ export function geometry(robots) {
   // Each working area is grouped into one pickable mesh.
   // All joint locations are computed from the source URDF. Both arms share the same local dimensions.
   const cache = new Map();
-  function instrument(model, where, yaw, scale) {
+  function instrument(model, where, yaw, scale, mount) {
     frame(where, [0, yaw, 0], scale, () => {
       for (const part of robots[model]) {
         if (part.link) {
-          xArmLink(part, { frame, tube, ball });
+          xArmLink(part, { frame, tube, ball }, mount);
           continue;
         }
         if (part.pad) {
@@ -398,6 +398,21 @@ export function geometry(robots) {
       }
     });
   }
+  // A ray through the gap between fingers should still pick the hand in
+  // overview. Measure just the mounted hand, before merging the workbench.
+  const handBounds = new Map();
+  function mountedHand(model) {
+    const parts = pieces.get(group);
+    const start = parts.length;
+    // Profiles are in metres, the end assembly uses millimetres.
+    instrument(model, [0, 0, 0], 0, 1000);
+    const bounds = new T.Box3();
+    for (let i = start; i < parts.length; i++) {
+      parts[i].computeBoundingBox();
+      bounds.union(parts[i].boundingBox);
+    }
+    handBounds.set(group, bounds);
+  }
   // Independent rear island for both generations of contact research.
   frame([layout.cimi.x, 0, layout.cimi.z], [0, pi, 0], 1, () => {
     cabinet(0, 0, 0, 3.89, 1.51, 1.57, 5);
@@ -409,8 +424,19 @@ export function geometry(robots) {
       tube([x, 1.689, -0.069], [x, 1.768, -0.069], 0.186, grey, 0.162, 24);
       tube([x, 1.768, -0.069], [x, 1.785, -0.069], 0.162, mint, 0.162, 24);
     }
-    instrument("cimiLeap", [-1.4, 1.792, -0.111], 0.14, 4.35);
-    instrument("cimiWuji", [-0.143, 1.825, -0.064], -0.2, 4.44);
+    // Register the bottom face of each palm to its stand before yawing
+    // around the vertical axis. LEAP has a flat foot, Wuji has locating tabs.
+    frame([-1.366, 1.785, -0.069], [0, 0.08, 0], 4.35, () => {
+      box(0, 0.003, 0, 0.094, 0.006, 0.043, silver, 0.001);
+      instrument("cimiLeap", [-0.007, 0.008, -0.00909], 0, 1);
+    });
+    frame([-0.145, 1.785, -0.069], [0, -0.08, 0], 4.44, () => {
+      tube([0, 0, 0], [0, 0.005, 0], 0.030, silver, 0.025, 24);
+      for (const sign of [-1, 1]) {
+        box(0, 0.0095, sign * 0.0175, 0.038, 0.009, 0.008, grey, 0.001);
+      }
+      instrument("cimiWuji", [0.00037, 0.014, 0], 0, 1);
+    });
     box(-0.759, 1.562, 0.511, 2.06, 0.025, 0.395, grey, 0.011);
     for (let i = 0; i < 3; i++)
       tube([-1.493 + i * 0.23, 1.575, 0.512], [-1.493 + i * 0.23, 1.593, 0.512], 0.069, "#dfb76c", 0.069, 24);
@@ -418,69 +444,64 @@ export function geometry(robots) {
       box(-0.51 + i * 0.225, 1.615, 0.512, 0.081, 0.081, 0.081, [blue, white, amber][i], 0.01);
     photonStation({frame,add,tube,box,shade,selectGroup: name => {group=name;}});
   });
+  // The compression axis passes between the thumb and the opposing fingers.
+  // Keep the surface and its grid in the same frame throughout the grasp.
+  function heldSample() {
+    const center = [76.353, -0.076, 123.075];
+    const axis = V(0.58, 0.10, -0.809).normalize();
+    const specimen = new T.SphereGeometry(52, 32, 24);
+    const verts = specimen.attributes.position;
+    for (let i = 0; i < verts.count; i++) {
+      const c = verts.getX(i) / 52;
+      const pinch = 0.13 * Math.exp(-(1 - c * c) / 0.26);
+      const radial = 1 / Math.sqrt((c / (1 - pinch)) ** 2 + (1 - c * c) / 1.018 ** 2);
+      verts.setXYZ(i, verts.getX(i) * radial, verts.getY(i) * radial, verts.getZ(i) * radial);
+    }
+    specimen.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(1, 0, 0), axis));
+    specimen.computeVertexNormals();
+    const ink = "#a64924";
+    const point = (i) => V().fromBufferAttribute(verts, i).multiplyScalar(1.009);
+    for (let j = 3; j < 24; j += 3) {
+      const row = Array.from({ length: 16 }, (_, i) => point(j * 33 + 2 * i));
+      add(new T.TubeGeometry(new T.CatmullRomCurve3(row, true), 32, 0.58, 4), ink, center);
+    }
+    for (let j = 0; j < 8; j++) {
+      const row = Array.from({ length: 25 }, (_, i) => point(i * 33 + 4 * j));
+      add(new T.TubeGeometry(new T.CatmullRomCurve3(row), 24, 0.5, 4), ink, center);
+    }
+    const orange = new T.Color("#fa702f"), amber = new T.Color("#ffbf60");
+    add(specimen, (p) => orange.clone().lerp(amber, (center[2] - p.z + 53) / 112).toArray(), center);
+  }
+
   // Open worktop beside the window. The wrist rotates with the actual flange.
   frame([layout.deform.x, 0, layout.deform.z], [0, 0, 0], 1, () => {
     group = "deform";
     const base = [0, 1.612, 0],
       scale = 2.58;
     box(base[0], 1.58, base[2], 0.59, 0.066, 0.57, grey, 0.021);
-    instrument("deform", base, 0, scale);
-    const flange = V(...robots.flange)
-      .multiplyScalar(scale)
-      .add(V(...base));
-    const wrist = flange.clone().add(V(0, -0.016 * scale, 0));
-    tube(flange.toArray(), wrist.toArray(), 0.09, black, 0.079, 22);
-    instrument("xhand", wrist.toArray(), robots.wristYaw, scale);
-    const center = V(0.076, -0.122, 0)
-      .multiplyScalar(scale)
-      .applyAxisAngle(V(0, 1, 0), robots.wristYaw)
-      .add(wrist)
-      .toArray();
-    const specimen = new T.SphereGeometry(0.052 * scale, 32, 24);
-    const verts = specimen.attributes.position;
-    for (let i = 0; i < verts.count; i++) {
-      const x = verts.getX(i),
-        y = verts.getY(i),
-        z = verts.getZ(i);
-      const a = Math.exp(-((y * y + z * z) / 0.005));
-      verts.setXYZ(i, x * (1 - 0.13 * a), y * (1.035 + 0.032 * Math.sin(39 * x)), z * 1.015);
-    }
-    specimen.computeVertexNormals();
-    add(
-      specimen.clone(),
-      (p) => new T.Color("#fa702f").lerp(new T.Color("#ffbf60"), (p.y - center[1] + 0.14) * 3).toArray(),
-      center,
-    );
-    for (let j = 3; j < 24; j += 3) {
-      const row = Array.from({ length: 16 }, (_, i) =>
-        V()
-          .fromBufferAttribute(verts, j * 33 + 2 * i)
-          .multiplyScalar(1.009),
-      );
-      add(new T.TubeGeometry(new T.CatmullRomCurve3(row, true), 32, 0.0015, 4), "#a64924", center);
-    }
-    for (let j = 0; j < 8; j++) {
-      const row = Array.from({ length: 25 }, (_, i) =>
-        V()
-          .fromBufferAttribute(verts, i * 33 + 4 * j)
-          .multiplyScalar(1.01),
-      );
-      add(new T.TubeGeometry(new T.CatmullRomCurve3(row), 24, 0.0013, 4), "#b85824", center);
-    }
+    instrument("deform", base, 0, scale, () => {
+      xhandAdapter({ tube, frame }, () => {
+        mountedHand("xhand");
+        heldSample();
+      });
+    });
     box(1.237, 1.563, 0.074, 1.876, 0.028, 0.941, "#34455d", 0.013);
     for (let i = -8; i <= 8; i++) box(1.237 + i * 0.1, 1.58, 0.074, 0.002, 0.002, 0.84, "#718198");
     for (let i = -4; i <= 4; i++) box(1.237, 1.58, 0.074, 1.785, 0.002, 0.002, "#718198");
     // A second, undeformed sample rests alongside the grasp.
     ball(0.677, 1.713, 0.151, 0.134, "#ff9e4d");
     shade(0.677, 1.582, 0.151, 0.37, 0.37, 0.64);
-    shade(1.625, 1.582, 0.354, 0.41, 0.38, 0.26);
+    shade(1.6, 1.582, 0.35, 0.41, 0.38, 0.26);
   });
 
   // ZIP: an articulated arm between two depth cameras above a gridded test field.
   frame([layout.zip.x, 0, layout.zip.z], [0, 0, 0], 1, () => {
     group = "zip";
     box(0, 1.58, 0, 0.587, 0.066, 0.567, grey, 0.021);
-    instrument("zip", [0, 1.612, 0], 0, 2.66);
+    instrument("zip", [0, 1.612, 0], 0, 2.66, () => {
+      wujiAdapter({ add, box, tube });
+      mountedHand("zipHand");
+    });
     box(-0.915, 1.565, -0.972, 1.147, 0.035, 1.5, "#30405a", 0.014);
     for (let i = -5; i <= 5; i++) box(-0.915 + i * 0.1, 1.584, -0.972, 0.003, 0.002, 1.4, "#6f839c");
     for (let i = -7; i <= 7; i++) box(-0.915, 1.584, -0.972 + i * 0.1, 1.08, 0.002, 0.003, "#6f839c");
@@ -520,6 +541,7 @@ export function geometry(robots) {
   const result = new Map();
   for (const [name, parts] of pieces) {
     const geo = mergeGeometries(parts);
+    if (handBounds.has(name)) geo.userData.handBounds = handBounds.get(name);
     if (name === "toolrack" || name === "Desk") {
       const { position } = geo.attributes;
       const uv = new Float32Array(2 * position.count);

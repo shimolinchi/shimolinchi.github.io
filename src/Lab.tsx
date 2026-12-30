@@ -70,6 +70,17 @@ function ReplayMonitor({ housing }: { housing: THREE.Mesh }) {
   );
 }
 
+function HandTarget({ bounds }: { bounds: THREE.Box3 }) {
+  const overview = useStore((s) => s.viewMode === "guided" && s.focus === "overview");
+  if (!overview) return null;
+  return (
+    <mesh position={bounds.getCenter(new THREE.Vector3())} scale={bounds.getSize(new THREE.Vector3())}>
+      <boxGeometry />
+      <meshBasicMaterial visible={false} />
+    </mesh>
+  );
+}
+
 function StationLabel({ id }: { id: Project }) {
   if (id !== "cimi") return null;
   return (
@@ -127,6 +138,7 @@ export default function Lab() {
         ) : project ? (
           <Hotspot key={project} id={project}>
             <primitive object={mesh} />
+            {mesh.geometry.userData.handBounds && <HandTarget bounds={mesh.geometry.userData.handBounds} />}
             <StationLabel id={project} />
           </Hotspot>
         ) : (
