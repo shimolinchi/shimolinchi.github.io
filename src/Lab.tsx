@@ -1,3 +1,4 @@
+import layout from "./lab/layout.json";
 import { drawing } from "./lab/drawing";
 import { STUDIO } from "./lab/studio";
 import { StudioLoader } from "./lab/assemble";
@@ -46,7 +47,7 @@ function ReplayMonitor({ housing }: { housing: THREE.Mesh }) {
       <Hotspot id="cimi">
         <primitive object={housing} />
         <mesh
-          position={[1.219, 3.502, 5.937]}
+          position={[layout.cimi.x - 1.041, 3.502, layout.cimi.z + .522]}
           rotation={[0, Math.PI, 0]}
           onClick={(event) => {
             if (!monitor.current?.visible || event.button !== 0 || event.delta > 5) return;
@@ -75,13 +76,13 @@ function StationLabel({ id }: { id: Project }) {
     <>
       <Display
         draw={sign("LEAP Hand", "", true)}
-        position={[3.626, 1.62, 5.113]}
+        position={[layout.cimi.x + 1.366, 1.62, layout.cimi.z - .302]}
         rotation={[0, Math.PI, 0]}
         size={[0.86, 0.11]}
       />
       <Display
         draw={sign("Wuji Hand", "", true)}
-        position={[2.405, 1.62, 5.113]}
+        position={[layout.cimi.x + .145, 1.62, layout.cimi.z - .302]}
         rotation={[0, Math.PI, 0]}
         size={[0.86, 0.11]}
       />
@@ -108,9 +109,9 @@ export default function Lab() {
     <group>
       <Display
         draw={() => drawing(data.find((m) => m.name === "cimi")!.userData.drawing)}
-        position={[3.48, 3.552, 7.496]}
+        position={[layout.drawing.x, layout.drawing.y, layout.walls.back - .164]}
         rotation={[0, Math.PI, 0]}
-        size={[2.81, 1.405]}
+        size={[layout.drawing.width, layout.drawing.width / 2]}
       />
       {parts.map(({ mesh, project }) =>
         mesh.name === "toolrack" ? (
@@ -140,10 +141,12 @@ useLoader.preload(StudioLoader, STUDIO);
 
 export function WindowView({ dark }: { dark: boolean }) {
   const texture = useLoader(THREE.TextureLoader, sky);
+  const { x, top, bottom } = layout.window;
+  const skyHeight = top - bottom + .31;
   texture.colorSpace = THREE.SRGBColorSpace;
   return (
-    <mesh position={[-0.62, 3.01, -4.81]}>
-      <planeGeometry args={[7.4, 3.7]} />
+    <mesh position={[x, (top + bottom) / 2, layout.walls.front - .17]}>
+      <planeGeometry args={[2 * skyHeight, skyHeight]} />
       <meshBasicMaterial map={texture} color={dark ? "#6080b4" : "#ffffff"} toneMapped={false} />
     </mesh>
   );

@@ -71,7 +71,7 @@ def check_loading(browser, url):
     assert all(any(f.startswith(model) for f in files) for model in desk), files
     assert "workspace-4k.webp" not in files
     # Pick the seated figure in the 1360 x 820 overview via the mesh itself.
-    page.mouse.click(610, 422)
+    page.mouse.click(572, 398)
     expect(page).to_have_url(url + "#person")
     page.goto(url + "#computer")
     page.wait_for_function("performance.getEntriesByType('resource').some(r=>r.name.endsWith('workspace-4k.webp'))")

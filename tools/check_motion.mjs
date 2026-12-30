@@ -6,7 +6,7 @@ import { Vector3 } from "three";
 
 const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: "custom" });
 try {
-  const { SHOTS } = await vite.ssrLoadModule("/src/shots.ts");
+  const { SHOTS, CAMERA_BOUNDS } = await vite.ssrLoadModule("/src/shots.ts");
   const { pose, forward, planFlight, sample } = await vite.ssrLoadModule("/src/cameraMotion.ts");
   const read = (flight, time) => sample(flight, time, { ...flight.start, eye: new Vector3() });
   const direction = (frame) => forward(new Vector3(), frame.yaw, frame.pitch);
@@ -34,6 +34,7 @@ try {
       let previous = start;
       for (let i = 1; i <= 120; i++) {
         const frame = read(move, move.duration * i / 120);
+        assert.ok(CAMERA_BOUNDS.containsPoint(frame.eye), "guided path would hit the free-camera limits");
         const speed = direction(frame).angleTo(direction(previous)) * 120 / move.duration;
         assert.ok(speed < 3.5 && frame.range > 0);
         if (i === 1 || i === 120) assert.ok(speed < 0.15);

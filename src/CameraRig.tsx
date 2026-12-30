@@ -1,3 +1,4 @@
+import { walls } from "./lab/layout.json";
 import { OrbitControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { DisplayedShot } from "./lab/resources";
@@ -5,12 +6,14 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import { forward, planFlight, pose, sample, type Flight } from "./cameraMotion";
-import { SHOTS } from "./shots";
+import { CAMERA_BOUNDS as ROOM, SHOTS } from "./shots";
 import { GUIDED_FOCUSES, navigationFocus, projectAt, useStore } from "./store";
 
 const WHEEL_COOLDOWN = 650;
-const ROOM = new THREE.Box3(new THREE.Vector3(-6.78, .2, -4.31), new THREE.Vector3(5.04, 6.6, 7.38));
-const PAN_AREA = new THREE.Box3(new THREE.Vector3(-5.8, .5, -4.06), new THREE.Vector3(4.28, 3.75, 7.1));
+const PAN_AREA = new THREE.Box3(
+  new THREE.Vector3(walls.left + .4, .5, walls.front + .46),
+  new THREE.Vector3(walls.right - .42, 3.75, walls.back - .52),
+);
 
 // A long line of sight can pass through a side wall during a turn. Shorten
 // the orbit radius on takeover so the camera stays in place.
@@ -122,7 +125,9 @@ export default function CameraRig() {
     const bottom = project && size.height >= window.innerHeight - 1
       ? Math.max(0, (size.height <= 590 ? 82 : 111) - size.height * .14) : 0;
     const usable = Math.max(.6, 1 - (top + bottom) / size.height);
-    const fov = wide ? 2 * THREE.MathUtils.radToDeg(Math.atan((focus === "rear" ? .934 : .78) / Math.min(aspect, 1.36)))
+    // Keep a tall, collapsed phone view from opening up onto the floor and ceiling.
+    const framing = focus === "overview" ? Math.max(aspect, Math.min(.64, aspect * 1.24)) : aspect;
+    const fov = wide ? 2 * THREE.MathUtils.radToDeg(Math.atan((focus === "rear" ? .995 : .845) / Math.min(framing, 1.36)))
       : 2 * THREE.MathUtils.radToDeg(Math.atan(Math.max(Math.tan(Math.PI / 8) / usable, (project ? .414 : .345) / aspect)));
     // Leave the right-hand camera gantry clear of the controls on short phone previews.
     const shift = focus === "overview" ? Math.min(0, size.height * .25 - 70) : (bottom - top) * .5;
@@ -176,12 +181,12 @@ export default function CameraRig() {
     orbit.minDistance = Math.min(.75, orbit.target.z - ROOM.min.z, ROOM.max.z - orbit.target.z);
     // Keep the orbit in the aisle when examining the back of the tool bench.
     // Otherwise a half turn can put the eye inside the cabinets by the window.
-    if (orbit.target.z > -2.3 && camera.position.z < -3.17 && camera.position.y < 1.76) {
-      camera.position.z = -3.17;
+    if (orbit.target.z > walls.front + 2.3 && camera.position.z < walls.front + 1.56 && camera.position.y < 1.76) {
+      camera.position.z = walls.front + 1.56;
       camera.lookAt(orbit.target);
     }
-    if (camera.position.z > 6.48 && camera.position.x < -2 && camera.position.y < 2.1) {
-      camera.position.z = 6.48;
+    if (camera.position.z > walls.back - 1.18 && camera.position.x < -2 && camera.position.y < 2.1) {
+      camera.position.z = walls.back - 1.18;
       camera.lookAt(orbit.target);
     }
     if (!ROOM.containsPoint(camera.position)) {

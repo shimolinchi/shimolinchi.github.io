@@ -1,3 +1,4 @@
+import { toolrack } from "./lab/layout.json";
 import type { Mesh } from "three";
 import * as THREE from "three";
 import Hotspot from "./Hotspot";
@@ -39,7 +40,7 @@ export default function ToolCabinet({ model }: { model: Mesh }) {
       <Furniture model={model} />
       <Display
         draw={pegboard}
-        position={[-3.15, 1.454, 7.47]}
+        position={[toolrack.x, 1.454, toolrack.z + .334]}
         rotation={[0, Math.PI, 0]}
         size={[1.745, 0.856]}
       />

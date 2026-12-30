@@ -1,3 +1,4 @@
+import { walls } from "./layout.json";
 import * as THREE from "three";
 import { gunzipSync } from "three/examples/jsm/libs/fflate.module.js";
 import { geometry } from "./geometry.mjs";
@@ -11,7 +12,7 @@ function assemble(bytes: ArrayBuffer) {
     if (values?.length === position.count) {
       for (let i = 0; i < position.count; i++) {
         const brightness = 1 - (values.charCodeAt(i) - 65) / 24;
-        const warm = position.getY(i) > 2.4 && position.getZ(i) < -3.5 && Math.abs(position.getX(i)) < 2.48;
+        const warm = position.getY(i) > 2.4 && position.getZ(i) < walls.front + 1.11 && Math.abs(position.getX(i)) < 2.48;
         color.setXYZ(
           i,
           color.getX(i) * brightness,

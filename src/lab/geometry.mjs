@@ -1,3 +1,4 @@
+import layout from "./layout.json" with { type: "json" };
 import { photonStation } from "./photon.mjs";
 import { xArmLink } from "./xarm.mjs";
 import * as T from "three";
@@ -159,83 +160,89 @@ export function geometry(robots) {
       }
     });
   }
+  const { left, right, front, back, ceiling } = layout.walls;
+  const width = right - left, depth = back - front;
+  const midX = (left + right) / 2, midZ = (front + back) / 2;
   // The two work areas share a clear central aisle.
   grid(
     22,
     18,
-    (u, v) => [(u - 0.5) * 21, -0.013, 11 - v * 22],
+    (u, v) => [left + u * width, -0.013, back - v * depth],
     (p) => {
-      const shade = Math.min(1, 0.46 + Math.max(0, p.z + 3.5) * 0.16);
+      const shade = Math.min(1, 0.46 + Math.max(0, p.z - front - .8) * 0.16);
       return new T.Color("#b7b5b3").multiplyScalar(shade).toArray();
     },
   );
   for (let i = 0; i < 3; i++) {
-    const start = -4.1 + i * 1.86;
+    const start = -3.64 + i * 1.55;
     grid(
       6,
       4,
-      (u, v) => [start + u * 1.63 + v * 2.6, -0.008, 3.3 - u * 0.62 - v * 6.6],
+      (u, v) => [start + u * 1.39 + v * 2.22, -0.008, 2.87 - u * .55 - v * 5.94],
       (p) => {
-        const t = (p.x - start + 0.394 * (p.z - 3.3)) / 1.386;
+        const t = (p.x - start + (2.22 / 5.94) * (p.z - 2.87)) / (1.39 - .55 * 2.22 / 5.94);
         return [1, 0.87, 0.61, Math.min(1, Math.max(0, Math.min(t, 1 - t) * 8)) * 0.51];
       },
       "Occlusion",
     );
   }
-  for (let i = -6; i <= 6; i++) {
-    box(1.42 * i, -0.011, 0, 0.009, 0.001, 20, "#aeb4bd");
-    box(0, -0.011, 1.42 * i, 20, 0.001, 0.009, "#aeb4bd");
+  for (let i = -3; i <= 3; i++) {
+    box(1.42 * i, -0.011, midZ, 0.009, 0.001, depth, "#aeb4bd");
+    box(midX, -0.011, midZ + 1.42 * i, width, 0.001, 0.009, "#aeb4bd");
   }
-  // Front bay. A broad window is centered on the workstation. The jambs
-  // and the sill frame the view instead of putting lettering on the wall.
+  const { x: windowX, width: span, bottom, top } = layout.window;
+  const low = windowX - span / 2, high = windowX + span / 2;
+  const windowY = (bottom + top) / 2;
   const wall = "#e2e6eb";
-  for (const [x, w] of [
-    [-5.4, 3.42],
-    [3.91, 2.93],
-  ]) {
+  for (const [from, to] of [[left, low], [high, right]]) {
     grid(
       6,
       38,
-      (u, v) => [x + w * (u - 0.5), v * 7.25, -4.61],
+      (u, v) => [from + u * (to - from), v * ceiling, front],
       (p) => new T.Color(wall).lerp(new T.Color("#75c5ff"), Math.exp(-Math.abs(p.y - 4.99) * 4)).toArray(),
     );
   }
-  box(-0.62, 0.65, -4.68, 6.23, 1.31, 0.14, white);
-  box(-0.62, 5.84, -4.68, 6.23, 2.32, 0.14, white);
-  box(-0.62, 1.33, -4.53, 6.39, 0.11, 0.35, warm, 0.022);
-  box(-0.62, 4.7, -4.54, 6.39, 0.116, 0.26, white, 0.02);
-  for (const x of [-3.71, 2.47]) {
-    box(x, 3, -4.54, 0.137, 3.45, 0.24, white, 0.02);
-    box(x + (-0.62 - x) * 0.026, 3, -4.586, 0.041, 3.3, 0.075, grey);
-  }
-  for (const x of [-2.35, 1.11]) box(x, 3, -4.59, 0.055, 3.37, 0.092, grey, 0.012);
+  box(windowX, bottom / 2, front - .07, span + .04, bottom, .14, white);
+  box(windowX, (top + ceiling) / 2, front - .07, span + .04, ceiling - top, .14, white);
+  box(windowX, bottom, front + .08, span + .18, .11, .35, warm, .022);
+  box(windowX, top, front + .07, span + .18, .116, .26, white, .02);
   for (const side of [-1, 1]) {
-    const x = side === 1 ? 5.36 : -7.06;
-    box(x + side * 0.055, 3.5, 1.59, 0.11, 7, 12.46, wall);
-    for (let i = 0; i < 8; i++) box(x, 2.63, -4.22 + 1.52 * i, 0.018, 4.9, 0.014, stone);
-    light(x - side * 0.066, 4.98, 1.6, 0.09, 0.051, 12.46, "#90daff");
-    box(x - side * 0.06, 5.08, 1.6, 0.25, 0.13, 12.5, white);
-    box(x - side * 0.03, 0.087, 1.63, 0.08, 0.174, 12.4, silver);
+    const jamb = side === 1 ? high : low;
+    box(jamb, windowY, front + .07, .137, top - bottom, .24, white, .02);
+    box(jamb - side * .08, windowY, front + .024, .041, top - bottom - .1, .075, grey);
+    box(windowX + side * span * .325, windowY, front + .02, .055, top - bottom - .05, .092, grey, .012);
+    const x = side === 1 ? right : left;
+    box(x + side * .055, ceiling / 2, midZ, .11, ceiling, depth + .12, wall);
+    for (let i = 1; i < 7; i++) box(x, 2.63, front + depth * i / 7, .018, 4.9, .014, stone);
+    light(x - side * .066, 4.98, midZ, .09, .051, depth, "#90daff");
+    box(x - side * .06, 5.08, midZ, .25, .13, depth, white);
+    box(x - side * .03, .087, midZ, .08, .174, depth, silver);
   }
-  box(-0.85, 3.5, 7.72, 12.5, 7, 0.12, wall);
-  box(-0.85, 6.95, 1.57, 12.5, 0.1, 12.38, white);
-  for (let i = -2; i <= 2; i++) light(i * 2.15, 6.88, 1.55, 0.09, 0.04, 10.1);
-  for (const z of [-4.49, 7.53]) {
-    box(-0.85, 5.06, z, 12.42, 0.12, 0.29, white, 0.028);
-    light(-0.85, 4.98, z, 12.42, 0.032, 0.115, "#8cd4ff");
+  box(midX, ceiling / 2, back + .06, width, ceiling, .12, wall);
+  box(midX, ceiling + .05, midZ, width, .1, depth, white);
+  for (let i = -2; i <= 2; i++) light(midX + i * 1.78, ceiling - .016, midZ, .08, .03, depth - 1.64);
+  for (const z of [front + .12, back - .13]) {
+    box(midX, 5.06, z, width, .12, .29, white, .028);
+    light(midX, 4.98, z, width, .032, .115, "#8cd4ff");
   }
-  // Daylight bench and right-hand robot cell. Books and spare parts are
-  // sorted by height and share a common front edge on each shelf.
-  cabinet(-4.07, 0, -3.925, 2.93, 1.51, 1.17, 3);
-  cabinet(3.92, 0, -3.95, 2.6, 1.51, 1.2, 3);
-  frame([4.115, 0, -1.7], [0, -pi / 2, 0], 1, () => cabinet(0, 0, 0, 3.2, 1.51, 2.21, 4));
-  cabinet(-0.31, 0, -4.09, 4.42, 0.84, 0.74, 5);
-  plant(-2.11, 0.881, -4.044, 0.89);
-  plant(1.5, 0.881, -4.047, 0.7);
+
+  // The cabinets follow the two robot bases. A shallow return bridges
+  // the space behind the desk, leaving the glazing and its sill clear.
+  const benchLeft = layout.deform.x + .9;
+  const benchRight = layout.zip.x - .63;
+  cabinet(benchLeft, 0, layout.deform.z + .039, 2.93, 1.51, 1.17, 3);
+  cabinet(benchRight, 0, layout.zip.z - 2.66, 2.6, 1.51, 1.2, 3);
+  frame([layout.zip.x - .435, 0, layout.zip.z - .41], [0, -pi / 2, 0], 1, () =>
+    cabinet(0, 0, 0, 3.2, 1.51, 2.21, 4)
+  );
+  const bayLeft = benchLeft + 1.51, bayRight = benchRight - 1.345;
+  cabinet((bayLeft + bayRight) / 2, 0, front + .64, bayRight - bayLeft, .84, .93, 4);
+  plant(-.99, .881, front + .68, .78);
+  plant(1.23, .881, front + .68, .64);
   for (let i = 0; i < 3; i++)
-    box(-1.19, 0.923 + i * 0.09, -4.035, 0.638, 0.085, 0.442, [grey, white, ink][i], 0.009);
-  plant(-5.99, 0, -3.66, 1.69);
-  plant(4.72, 0, 1.01, 1.57);
+    box(-.12, .923 + i * .09, front + .66, .638, .085, .442, [grey, white, ink][i], .009);
+  plant(left + .79, 0, -1.38, 1.02);
+  plant(right - 1.02, 0, 2.13, 1.15);
   function library(x, y, z, w) {
     box(x, y, z, w, 1.69, 0.138, "#e7e3dc", 0.065);
     grid(
@@ -273,7 +280,7 @@ export function geometry(robots) {
       );
       box(edge + j * 0.115, y + 0.126, z + 0.456, 0.066, 0.015, 0.006, white);
     }
-    plant(x + w / 2 - 0.51, y + 0.042, z + 0.302, 0.728);
+    plant(x + w / 2 - 0.51, y + 0.042, z + 0.365, 0.548);
     for (let j = 0; j < 2; j++) {
       for (let i = 0; i < 3; i++) {
         const px = edge + 0.075 + i * 0.28;
@@ -284,33 +291,59 @@ export function geometry(robots) {
       box(x + w / 2 - 0.564, y - 0.601 + j * 0.266, z + 0.492, 0.227, 0.034, 0.016, silver, 0.006);
     }
   }
-  library(3.865, 3.14, -4.528, 2.41);
+  library(3.122, 3.09, front + .082, 2.30);
   // Rear wall. The tool bench sits flush to the wall next to the parts
   // drawers. Slim metal reveals frame a sliding door in the middle.
-  frame([0, 0, 7.66], [0, pi, 0], 1, () => {
-    box(0.686, 1.884, 0.03, 1.948, 3.768, 0.091, silver, 0.035);
-    box(0.686, 1.85, 0.095, 1.815, 3.7, 0.072, white, 0.022);
-    box(0.686, 1.85, 0.138, 0.014, 3.7, 0.01, stone);
-    box(1.3, 1.64, 0.145, 0.102, 0.496, 0.026, grey, 0.014);
-    box(1.3, 1.64, 0.171, 0.048, 0.412, 0.045, silver, 0.011);
-    light(0.686, 3.727, 0.15, 1.656, 0.036, 0.016, "#aff4ff");
-    box(1.84, 1.83, 0.057, 0.153, 0.247, 0.084, black, 0.012);
-    light(1.84, 1.892, 0.108, 0.087, 0.03, 0.012, mint);
-    for (const x of [-4.6, -3.35, -2.1, -0.85, 2.13, 3.38, 4.63, 5.88])
+  frame([0, 0, back], [0, pi, 0], 1, () => {
+    box(1.014, 1.884, 0.03, 1.8, 3.768, 0.091, silver, 0.035);
+    box(1.014, 1.85, 0.095, 1.68, 3.7, 0.072, white, 0.022);
+    box(1.014, 1.85, 0.138, 0.014, 3.7, 0.01, stone);
+    box(1.615, 1.64, 0.145, 0.102, 0.496, 0.026, grey, 0.014);
+    box(1.615, 1.64, 0.171, 0.048, 0.412, 0.045, silver, 0.011);
+    light(1.014, 3.727, 0.15, 1.656, 0.036, 0.016, "#aff4ff");
+    box(1.99, 1.83, 0.057, 0.153, 0.247, 0.084, black, 0.012);
+    light(1.99, 1.892, 0.108, 0.087, 0.03, 0.012, mint);
+    for (const x of [-4.25, -3.2, -2.15, -1.10, 0, 2.08, 3.24, 4.4])
       box(x, 2.43, 0.014, 0.015, 4.85, 0.017, stone);
-    library(3.226, 3.108, 0.07, 2.325);
-    cabinet(5.098, 0, 0.464, 1.567, 1.47, 0.84, 2);
-    plant(5.065, 1.508, 0.49, 0.826);
-    plant(-4.76, 0, 1.22, 1.065);
+    library(-layout.toolrack.x, 3.108, 0.07, 2.325);
     // A backlit drafting board above the assembly station.
-    box(-3.48, 3.552, 0.07, 2.923, 1.52, 0.127, white, 0.045);
-    box(-3.48, 3.552, 0.145, 2.836, 1.429, 0.028, grey, 0.015);
-    light(-3.48, 4.37, 0.106, 2.865, 0.036, 0.049);
+    const { x, y, width: w } = layout.drawing;
+    box(-x, y, .07, w + .114, w / 2 + .115, .127, white, .045);
+    box(-x, y, .145, w + .026, w / 2 + .024, .028, grey, .015);
+    light(-x, y + w / 4 + .116, .106, w + .055, .036, .049);
+  });
+  // A parts trolley occupies the short wall between the two benches.
+  frame([left + .72, 0, .92], [0, pi / 2, 0], 1, () => {
+    cabinet(0, 0, 0, 1.56, 1.12, .98, 2);
+    box(0, 1.18, 0, 1.32, .046, .74, "#485869", .02);
+    for (const x of [-.6, .015, .6]) box(x, 1.229, 0, .036, .057, .68, silver, .008);
+    for (const z of [-.323, .323]) box(0, 1.229, z, 1.23, .057, .034, silver, .008);
+    for (const x of [-.435, -.15]) for (const z of [-.16, .16]) {
+      tube([x, 1.203, z], [x, 1.283, z], .102, silver, .102, 14);
+      tube([x, 1.283, z], [x, 1.306, z], .074, stone, .074, 14);
+      tube([x, 1.306, z], [x, 1.307, z], .031, grey, .031, 8);
+    }
+    for (const [z, color] of [[-.18, blue], [0, grey], [.18, silver]]) {
+      tube([.09, 1.26, z], [.55, 1.26, z], .032, silver, .032, 8);
+      tube([.275, 1.26, z], [.56, 1.26, z], .057, color, .057, 10);
+    }
+  });
+  // Short return against the wall, outside the tool cabinet drawer swing.
+  frame([left + .5, 0, 3.02], [0, pi / 2, 0], 1, () => {
+    cabinet(0, 0, 0, 1.57, .96, .74, 2);
+    for (const [x, count] of [[-.37, 2], [.37, 1]]) {
+      for (let i = 0; i < count; i++) {
+        const h = 1.092 + .20 * i;
+        box(x, h, 0, .658, .19, .53, white, .035);
+        box(x, h + .025, 0, .66, .016, .532, grey, .007);
+        box(x, h, .269, .174, .067, .018, silver, .008);
+      }
+    }
   });
   // Slatted acoustic panels and an indirect light reveal on both side walls.
   for (const side of [-1, 1]) {
-    const x = side === 1 ? 5.36 : -7.06;
-    const z = side === 1 ? 3.52 : 0.84;
+    const x = side === 1 ? right : left;
+    const z = side === 1 ? 2.26 : .85;
     box(x - side * 0.057, 2.497, z, 0.1, 4.98, 2.38, "#a69681");
     for (let i = 0; i < 18; i++)
       box(x - side * 0.126, 2.497, z + (i - 8.5) * 0.13, 0.071, 4.98, 0.086, wood, 0.009);
@@ -366,7 +399,7 @@ export function geometry(robots) {
     });
   }
   // Independent rear island for both generations of contact research.
-  frame([2.26, 0, 5.415], [0, pi, 0], 1, () => {
+  frame([layout.cimi.x, 0, layout.cimi.z], [0, pi, 0], 1, () => {
     cabinet(0, 0, 0, 3.89, 1.51, 1.57, 5);
     shade(0, 0.001, 0, 4.45, 2.026, 0.44);
     group = "cimi";
@@ -386,87 +419,92 @@ export function geometry(robots) {
     photonStation({frame,add,tube,box,shade,selectGroup: name => {group=name;}});
   });
   // Open worktop beside the window. The wrist rotates with the actual flange.
-  group = "deform";
-  const base = [-4.97, 1.612, -3.964],
-    scale = 2.58;
-  box(base[0], 1.58, base[2], 0.59, 0.066, 0.57, grey, 0.021);
-  instrument("deform", base, 0, scale);
-  const flange = V(...robots.flange)
-    .multiplyScalar(scale)
-    .add(V(...base));
-  const wrist = flange.clone().add(V(0, -0.016 * scale, 0));
-  tube(flange.toArray(), wrist.toArray(), 0.09, black, 0.079, 22);
-  instrument("xhand", wrist.toArray(), robots.wristYaw, scale);
-  const center = V(0.076, -0.122, 0)
-    .multiplyScalar(scale)
-    .applyAxisAngle(V(0, 1, 0), robots.wristYaw)
-    .add(wrist)
-    .toArray();
-  const specimen = new T.SphereGeometry(0.052 * scale, 32, 24);
-  const verts = specimen.attributes.position;
-  for (let i = 0; i < verts.count; i++) {
-    const x = verts.getX(i),
-      y = verts.getY(i),
-      z = verts.getZ(i);
-    const a = Math.exp(-((y * y + z * z) / 0.005));
-    verts.setXYZ(i, x * (1 - 0.13 * a), y * (1.035 + 0.032 * Math.sin(39 * x)), z * 1.015);
-  }
-  specimen.computeVertexNormals();
-  add(
-    specimen.clone(),
-    (p) => new T.Color("#fa702f").lerp(new T.Color("#ffbf60"), (p.y - center[1] + 0.14) * 3).toArray(),
-    center,
-  );
-  for (let j = 3; j < 24; j += 3) {
-    const row = Array.from({ length: 16 }, (_, i) =>
-      V()
-        .fromBufferAttribute(verts, j * 33 + 2 * i)
-        .multiplyScalar(1.009),
+  frame([layout.deform.x, 0, layout.deform.z], [0, 0, 0], 1, () => {
+    group = "deform";
+    const base = [0, 1.612, 0],
+      scale = 2.58;
+    box(base[0], 1.58, base[2], 0.59, 0.066, 0.57, grey, 0.021);
+    instrument("deform", base, 0, scale);
+    const flange = V(...robots.flange)
+      .multiplyScalar(scale)
+      .add(V(...base));
+    const wrist = flange.clone().add(V(0, -0.016 * scale, 0));
+    tube(flange.toArray(), wrist.toArray(), 0.09, black, 0.079, 22);
+    instrument("xhand", wrist.toArray(), robots.wristYaw, scale);
+    const center = V(0.076, -0.122, 0)
+      .multiplyScalar(scale)
+      .applyAxisAngle(V(0, 1, 0), robots.wristYaw)
+      .add(wrist)
+      .toArray();
+    const specimen = new T.SphereGeometry(0.052 * scale, 32, 24);
+    const verts = specimen.attributes.position;
+    for (let i = 0; i < verts.count; i++) {
+      const x = verts.getX(i),
+        y = verts.getY(i),
+        z = verts.getZ(i);
+      const a = Math.exp(-((y * y + z * z) / 0.005));
+      verts.setXYZ(i, x * (1 - 0.13 * a), y * (1.035 + 0.032 * Math.sin(39 * x)), z * 1.015);
+    }
+    specimen.computeVertexNormals();
+    add(
+      specimen.clone(),
+      (p) => new T.Color("#fa702f").lerp(new T.Color("#ffbf60"), (p.y - center[1] + 0.14) * 3).toArray(),
+      center,
     );
-    add(new T.TubeGeometry(new T.CatmullRomCurve3(row, true), 32, 0.0015, 4), "#a64924", center);
-  }
-  for (let j = 0; j < 8; j++) {
-    const row = Array.from({ length: 25 }, (_, i) =>
-      V()
-        .fromBufferAttribute(verts, i * 33 + 4 * j)
-        .multiplyScalar(1.01),
-    );
-    add(new T.TubeGeometry(new T.CatmullRomCurve3(row), 24, 0.0013, 4), "#b85824", center);
-  }
-  box(-3.733, 1.563, -3.89, 1.876, 0.028, 0.941, "#34455d", 0.013);
-  for (let i = -8; i <= 8; i++) box(-3.733 + i * 0.1, 1.58, -3.89, 0.002, 0.002, 0.84, "#718198");
-  for (let i = -4; i <= 4; i++) box(-3.733, 1.58, -3.89, 1.785, 0.002, 0.002, "#718198");
-  // A second, undeformed sample rests alongside the grasp.
-  ball(-4.293, 1.713, -3.813, 0.134, "#ff9e4d");
-  shade(-4.293, 1.582, -3.813, 0.37, 0.37, 0.64);
-  shade(-3.345, 1.582, -3.61, 0.41, 0.38, 0.26);
+    for (let j = 3; j < 24; j += 3) {
+      const row = Array.from({ length: 16 }, (_, i) =>
+        V()
+          .fromBufferAttribute(verts, j * 33 + 2 * i)
+          .multiplyScalar(1.009),
+      );
+      add(new T.TubeGeometry(new T.CatmullRomCurve3(row, true), 32, 0.0015, 4), "#a64924", center);
+    }
+    for (let j = 0; j < 8; j++) {
+      const row = Array.from({ length: 25 }, (_, i) =>
+        V()
+          .fromBufferAttribute(verts, i * 33 + 4 * j)
+          .multiplyScalar(1.01),
+      );
+      add(new T.TubeGeometry(new T.CatmullRomCurve3(row), 24, 0.0013, 4), "#b85824", center);
+    }
+    box(1.237, 1.563, 0.074, 1.876, 0.028, 0.941, "#34455d", 0.013);
+    for (let i = -8; i <= 8; i++) box(1.237 + i * 0.1, 1.58, 0.074, 0.002, 0.002, 0.84, "#718198");
+    for (let i = -4; i <= 4; i++) box(1.237, 1.58, 0.074, 1.785, 0.002, 0.002, "#718198");
+    // A second, undeformed sample rests alongside the grasp.
+    ball(0.677, 1.713, 0.151, 0.134, "#ff9e4d");
+    shade(0.677, 1.582, 0.151, 0.37, 0.37, 0.64);
+    shade(1.625, 1.582, 0.354, 0.41, 0.38, 0.26);
+  });
 
   // ZIP: an articulated arm between two depth cameras above a gridded test field.
-  group = "zip";
-  box(4.55, 1.58, -1.29, 0.587, 0.066, 0.567, grey, 0.021);
-  instrument("zip", [4.55, 1.612, -1.29], 0, 2.66);
-  box(3.635, 1.565, -2.262, 1.147, 0.035, 1.5, "#30405a", 0.014);
-  for (let i = -5; i <= 5; i++) box(3.635 + i * 0.1, 1.584, -2.262, 0.003, 0.002, 1.4, "#6f839c");
-  for (let i = -7; i <= 7; i++) box(3.635, 1.584, -2.262 + i * 0.1, 1.08, 0.002, 0.003, "#6f839c");
-  box(3.482, 1.699, -2.302, 0.218, 0.226, 0.218, blue, 0.014);
-  tube([3.431, 1.59, -1.881], [3.431, 1.728, -1.881], 0.121, amber, 0.121, 24);
-  ball(3.94, 1.699, -2.665, 0.115, "#38c1b4");
-  for (const z of [-2.975, -0.779]) {
-    box(4.941, 1.592, z, 0.29, 0.07, 0.217, grey, 0.015);
-    box(4.941, 2.584, z, 0.062, 2.0, 0.067, silver);
-    box(4.9, 2.584, z, 0.012, 2.0, 0.02, black);
-  }
-  box(4.94, 3.58, -1.877, 0.105, 0.088, 2.304, silver);
-  box(4.882, 3.58, -1.877, 0.01, 0.032, 2.26, grey);
-  for (const z of [-2.605, -1.258]) {
-    box(4.53, 3.56, z, 0.87, 0.067, 0.072, silver);
-    box(4.13, 3.467, z, 0.102, 0.158, 0.104, black, 0.012);
-    frame([4.123, 3.35, z], [0.58, -0.83, 0], 1, () => {
-      box(0, 0, 0, 0.376, 0.115, 0.096, ink, 0.026);
-      for (const x of [-0.121, 0.121]) tube([x, 0, 0.05], [x, 0, 0.058], 0.036, grey, 0.036, 16);
-      ball(0, 0, 0.054, 0.015, mint);
-    });
-  }
+  frame([layout.zip.x, 0, layout.zip.z], [0, 0, 0], 1, () => {
+    group = "zip";
+    box(0, 1.58, 0, 0.587, 0.066, 0.567, grey, 0.021);
+    instrument("zip", [0, 1.612, 0], 0, 2.66);
+    box(-0.915, 1.565, -0.972, 1.147, 0.035, 1.5, "#30405a", 0.014);
+    for (let i = -5; i <= 5; i++) box(-0.915 + i * 0.1, 1.584, -0.972, 0.003, 0.002, 1.4, "#6f839c");
+    for (let i = -7; i <= 7; i++) box(-0.915, 1.584, -0.972 + i * 0.1, 1.08, 0.002, 0.003, "#6f839c");
+    box(-1.068, 1.699, -1.012, 0.218, 0.226, 0.218, blue, 0.014);
+    tube([-1.119, 1.59, -0.591], [-1.119, 1.728, -0.591], 0.121, amber, 0.121, 24);
+    ball(-0.61, 1.699, -1.375, 0.115, "#38c1b4");
+    for (const z of [-1.685, 0.511]) {
+      box(0.391, 1.592, z, 0.29, 0.07, 0.217, grey, 0.015);
+      box(0.391, 2.584, z, 0.062, 2.0, 0.067, silver);
+      box(0.35, 2.584, z, 0.012, 2.0, 0.02, black);
+    }
+    box(0.39, 3.58, -0.587, 0.105, 0.088, 2.304, silver);
+    box(0.332, 3.58, -0.587, 0.01, 0.032, 2.26, grey);
+    for (const z of [-1.315, 0.032]) {
+      box(-0.02, 3.56, z, 0.87, 0.067, 0.072, silver);
+      box(-0.42, 3.467, z, 0.102, 0.158, 0.104, black, 0.012);
+      frame([-0.427, 3.35, z], [0.58, -0.83, 0], 1, () => {
+        box(0, 0, 0, 0.376, 0.115, 0.096, ink, 0.026);
+        for (const x of [-0.121, 0.121]) tube([x, 0, 0.05], [x, 0, 0.058], 0.036, grey, 0.036, 16);
+        ball(0, 0, 0.054, 0.015, mint);
+      });
+    }
+  });
+
   group = "Shell";
   furniture({
     add,
@@ -490,8 +528,8 @@ export function geometry(robots) {
           y = position.getY(i),
           z = position.getZ(i);
         if (Math.abs(y - (name === "Desk" ? 1.338 : 0.9995)) < 0.0001) {
-          uv[i * 2] = name === "Desk" ? 0.5 + x / 3.56 : 0.5 + (x + 3.15) / 1.953;
-          uv[i * 2 + 1] = name === "Desk" ? 0.47 - (z + 1.098) * 0.51 : 0.46 - (z - 7.136) * 0.97;
+          uv[i * 2] = name === "Desk" ? 0.5 + x / 3.56 : 0.5 + (x - layout.toolrack.x) / 1.953;
+          uv[i * 2 + 1] = name === "Desk" ? 0.47 - (z + 1.098) * 0.51 : 0.46 - (z - layout.toolrack.z) * 0.97;
         } else {
           uv[i * 2 + 1] = 0.98;
         }

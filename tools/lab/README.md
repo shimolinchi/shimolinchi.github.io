@@ -19,7 +19,9 @@ npm run --prefix tools/lab build
 npm run build
 ```
 
-在 `src/lab/geometry.mjs` 中调整布局，在 `src/lab/furniture.mjs` 中调整桌柜和工具。改动几何或姿态后重新烘焙，保证每组顶点与光照数据顺序一致。相机位置和取景范围分别位于 `src/shots.ts` 与 `src/CameraRig.tsx`。调整全景时，同时更新不含界面元素的 `public/workspace.webp`。
+`src/lab/layout.json` 统一保存墙面、窗户和各实验台的位置。两台机械臂以底座为原点，CIMI 和工具柜以台面中心的地面投影为原点。项目镜头、屏幕和标牌跟随对应的原点。房间几何和桌柜细节分别在 `src/lab/geometry.mjs` 和 `src/lab/furniture.mjs` 中。
+
+改动几何或姿态后重新烘焙，保证每组顶点与光照数据顺序一致。相机位置和取景范围分别位于 `src/shots.ts` 与 `src/CameraRig.tsx`。运行 `node tools/check_motion.mjs` 检查镜头路径和房间边界。调整全景时，同时更新不含界面元素的 `public/workspace.webp`。
 
 ## 重新量取机器人模型
 

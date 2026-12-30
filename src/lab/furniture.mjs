@@ -1,3 +1,4 @@
+import layout from "./layout.json" with { type: "json" };
 import * as T from "three";
 const porcelain = "#f7f8fb",
   frost = "#dfe6ef",
@@ -57,6 +58,9 @@ export function furniture({ add, box, tube, frame, shade, group }) {
     box(x + width * 0.5 - 0.112, bottom + height - 0.094, front + 0.05, 0.053, 0.011, 0.006, cyan);
     shade(x, 0.001, z, width * 1.3, depth * 1.25, 0.36);
   }
+  // Low-profile chair mat, just above the tile joints and under the foot shadows.
+  slab(0, -.0058, -.2, 4.15, .002, 3.78, .26, "#8e9da9");
+  slab(0, -.0036, -.2, 4.10, .002, 3.73, .24, "#b0bdc7");
   group("Desk");
   // Cable raceway, steel apron and a replaceable pale maple work surface.
   slab(0, 1.313, -1.098, 3.56, 0.05, 1.797, 0.158, maple);
@@ -86,12 +90,11 @@ export function furniture({ add, box, tube, frame, shade, group }) {
     tube([1.057 + i * 0.055, 1.225, -0.207], [1.057 + i * 0.055, 1.225, -0.201], 0.011, brushed, 0.011, 8);
 
   group("toolrack");
-  frame([-6.117, 0, 5.695], [0, Math.PI, 0], 1, () => {
-    const cx = -2.967,
-      back = -1.806;
-    bank(cx, -1.453, 1.881, 0.78, [0.33, 0.262, 0.21], true);
-    slab(cx, 0.924, -1.441, 1.938, 0.03, 0.902, 0.079, slate);
-    slab(cx, 0.969, -1.441, 1.953, 0.061, 0.921, 0.083, maple);
+  frame([layout.toolrack.x, 0, layout.toolrack.z], [0, Math.PI, 0], 1, () => {
+    const cx = 0, back = -.365;
+    bank(cx, -.012, 1.881, 0.78, [0.33, 0.262, 0.21], true);
+    slab(cx, 0.924, 0, 1.938, 0.03, 0.902, 0.079, slate);
+    slab(cx, 0.969, 0, 1.953, 0.061, 0.921, 0.083, maple);
     face(cx, 1.477, back - 0.049, 1.908, 1.016, 0.098, 0.087, porcelain);
     face(cx, 1.466, back + 0.013, 1.785, 0.908, 0.031, 0.056, slate);
     // Forward lips keep light off the rear face, with clearance for the drill.
