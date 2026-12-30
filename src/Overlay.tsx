@@ -50,15 +50,14 @@ function Navigation() {
   const hovered = useStore((s) => s.hovered);
   return (
     <nav className="dock glass" aria-label="工作空间导航">
-      {GUIDED_FOCUSES.map((id, i) => {
+      {GUIDED_FOCUSES.map((id) => {
         const Icon = icons[id];
         return (
           <a key={id} href={`#${id}`} aria-current={navigationFocus(focus) === id ? "true" : undefined}
-            aria-label={LABELS[id]} className={hovered && navigationFocus(hovered) === id ? "highlight" : undefined}
+            aria-label={LABELS[id]} title={LABELS[id]}
+            className={hovered && navigationFocus(hovered) === id ? "highlight" : undefined}
             onClick={(event) => follow(event, id)}>
             <Icon aria-hidden />
-            <span className="long-label">{LABELS[id]}</span>
-            <span className="short-label">{mobileLabels[i]}</span>
           </a>
         );
       })}

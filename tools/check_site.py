@@ -32,6 +32,18 @@ def check_panel(page, name):
         expect(page.locator(".project-tour")).to_have_count(0)
 
 
+def check_dock(page):
+    page.locator(".navigation").evaluate("el => Promise.allSettled(el.getAnimations().map(a => a.finished))")
+    links = page.locator(".dock a")
+    expect(links).to_have_count(len(SECTIONS))
+    expect(page.locator(".dock a > svg")).to_have_count(len(SECTIONS))
+    assert links.evaluate_all("""items => items.every(link => {
+        const box = link.getBoundingClientRect();
+        return !link.textContent.trim() && link.title && link.title === link.getAttribute('aria-label')
+            && box.width >= 44 && box.height >= 44 && box.left >= 0 && box.right <= innerWidth;
+    })""")
+
+
 def check_download(page):
     link = page.locator("a[download]")
     with page.expect_download() as event:
@@ -126,6 +138,7 @@ def check_desktop(browser, url):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
     expect(page.locator(".canvas.is-ready canvas")).to_be_visible(timeout=30000)
+    check_dock(page)
     check_download(page)
     expect(page.locator('a[href^="mailto:"]')).to_be_visible()
     expect(page.locator(".panel-tools a, .panel-tools button")).to_have_count(2)
@@ -134,6 +147,7 @@ def check_desktop(browser, url):
     expect(page.locator(".hint")).to_have_count(0)
     expect(page.locator("#resume")).not_to_contain_text("arXiv")
     page.set_viewport_size({"width": 914, "height": 780})
+    check_dock(page)
     expect(page.locator(".canvas canvas")).to_have_css("width", "914px")
     expect(page.locator(".canvas canvas")).to_have_css("height", "780px")
     page.set_viewport_size({"width": 1440, "height": 900})
@@ -187,6 +201,7 @@ def check_touch(browser, url):
     expect(page.locator(".canvas.is-ready canvas")).to_be_visible(timeout=30000)
     for width, height in [(390, 844), (320, 568), (568, 320)]:
         page.set_viewport_size({"width": width, "height": height})
+        check_dock(page)
         page.goto(url + "#deform")
         name = page.locator(".project-tour span")
         expect(name).to_be_visible()
